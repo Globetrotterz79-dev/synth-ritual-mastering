@@ -1,25 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-SynthRitualMasteringProcessor::SynthRitualMasteringProcessor()
-#ifndef JucePlugin_PreferredChannelConfigurations
-    : AudioProcessor(BusesProperties()
-                     #if !JucePlugin_IsMidiEffect
-                      #if !JucePlugin_IsSynth
-                       .withInput("Input", juce::AudioChannelSet::stereo(), true)
-                      #endif
-                       .withOutput("Output", juce::AudioChannelSet::stereo(), true)
-                     #endif
-                       ),
-#endif
-    parameters(*this, nullptr, "PARAMETERS", createParameterLayout())
-{
-}
-
-SynthRitualMasteringProcessor::~SynthRitualMasteringProcessor()
-{
-}
-
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
@@ -51,6 +32,25 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     return { params.begin(), params.end() };
 }
 
+SynthRitualMasteringProcessor::SynthRitualMasteringProcessor()
+#ifndef JucePlugin_PreferredChannelConfigurations
+    : AudioProcessor(BusesProperties()
+                     #if !JucePlugin_IsMidiEffect
+                      #if !JucePlugin_IsSynth
+                       .withInput("Input", juce::AudioChannelSet::stereo(), true)
+                      #endif
+                       .withOutput("Output", juce::AudioChannelSet::stereo(), true)
+                     #endif
+                       ),
+#endif
+    parameters(*this, nullptr, "PARAMETERS", createParameterLayout())
+{
+}
+
+SynthRitualMasteringProcessor::~SynthRitualMasteringProcessor()
+{
+}
+
 bool SynthRitualMasteringProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
     if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
@@ -76,7 +76,11 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     auto totalNumOutputChannels = getTotalNumOutputChannels();
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear(i, 0, buffer.getNumSamples());
-    processorChain.process(juce::dsp::ProcessContextReplacing<float>(buffer));
+    
+    // Crear un AudioBlock a partir del buffer y luego el contexto
+    juce::dsp::AudioBlock<float> block(buffer);
+    juce::dsp::ProcessContextReplacing<float> context(block);
+    processorChain.process(context);
 }
 
 juce::AudioProcessorEditor* SynthRitualMasteringProcessor::createEditor()

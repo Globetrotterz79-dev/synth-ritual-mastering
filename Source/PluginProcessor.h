@@ -7,6 +7,9 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_dsp/juce_dsp.h>
 
+// Declaración de la función libre
+juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
 class SynthRitualMasteringProcessor : public juce::AudioProcessor
 {
 public:
@@ -32,9 +35,9 @@ public:
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int index) override {}
-    const juce::String getProgramName (int index) override { return {}; }
-    void changeProgramName (int index, const juce::String& newName) override {}
+    void setCurrentProgram (int index) override { (void)index; }
+    const juce::String getProgramName (int index) override { (void)index; return {}; }
+    void changeProgramName (int index, const juce::String& newName) override { (void)index; (void)newName; }
 
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
