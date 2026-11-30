@@ -37,7 +37,7 @@ public:
     // Parámetros del plugin
     juce::AudioProcessorValueTreeState parameters;
 
-private:
+private:s
     // Módulos DSP
     juce::dsp::ProcessorChain<
         juce::dsp::Gain<float>,          // Input gain
