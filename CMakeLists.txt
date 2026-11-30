@@ -3,6 +3,9 @@ project(SynthRitualMasteringSuite VERSION 1.0.0)
 
 set(CMAKE_CXX_STANDARD 17)
 
+# Desactivar VST2 completamente
+set(JUCE_BUILD_VST2 OFF)
+
 # Descargar JUCE automáticamente
 include(FetchContent)
 FetchContent_Declare(
