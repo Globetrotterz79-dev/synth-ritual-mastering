@@ -1,6 +1,11 @@
 #pragma once
 
-#include <JuceHeader.h>
+#include <juce_audio_basics/juce_audio_basics.h>
+#include <juce_audio_devices/juce_audio_devices.h>
+#include <juce_audio_formats/juce_audio_formats.h>
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_audio_utils/juce_audio_utils.h>
+#include <juce_dsp/juce_dsp.h>
 
 class SynthRitualMasteringProcessor : public juce::AudioProcessor
 {
@@ -34,15 +39,13 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
-    // Parámetros del plugin
     juce::AudioProcessorValueTreeState parameters;
 
-private:s
-    // Módulos DSP
+private:
     juce::dsp::ProcessorChain<
-        juce::dsp::Gain<float>,          // Input gain
-        juce::dsp::Gain<float>,          // Output gain
-        juce::dsp::Limiter<float>        // Limiter final
+        juce::dsp::Gain<float>,
+        juce::dsp::Gain<float>,
+        juce::dsp::Limiter<float>
     > processorChain;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynthRitualMasteringProcessor)
