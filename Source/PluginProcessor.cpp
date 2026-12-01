@@ -86,15 +86,15 @@ void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samples
     processorChain.template get<1>().coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(sampleRate, 1152.0f, 1.0f, 1.0f);
     processorChain.template get<2>().coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 7044.0f, 0.707f, 1.0f);
     
-    // Inicializar Compresor (usando setters públicos)
+    // Inicializar Compresor
     auto& comp = processorChain.template get<3>();
     comp.setThreshold(-18.0f);
     comp.setRatio(4.0f);
     comp.setAttack(0.03f); // 30ms en segundos
     comp.setRelease(0.25f); // 250ms en segundos
-    comp.setMakeupGain(3.0f);
     
-    processorChain.template get<4>().setGainDecibels(0.0f);
+    // El makeup gain se aplica con el Gain de salida (posición 4)
+    processorChain.template get<4>().setGainDecibels(3.0f);
     processorChain.template get<5>().setThreshold(-0.3f);
     
     processorChain.reset();
@@ -139,16 +139,18 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         prevHighGain = highGain; prevHighFreq = highFreq;
     }
 
-    // --- COMPRESOR (usando setters públicos) ---
+    // --- COMPRESOR ---
     auto& comp = processorChain.template get<3>();
     comp.setThreshold(thresholdParam->load());
     comp.setRatio(ratioParam->load());
     comp.setAttack(attackParam->load() / 1000.0f); // Convertir ms a segundos
     comp.setRelease(releaseParam->load() / 1000.0f); // Convertir ms a segundos
-    comp.setMakeupGain(makeupParam->load());
 
-    // --- SALIDA ---
-    processorChain.template get<4>().setGainDecibels(inputGainParam->load());
+    // --- SALIDA: Makeup Gain + Input Gain combinados ---
+    float makeupGain = makeupParam->load();
+    float inputGain = inputGainParam->load();
+    float totalGain = makeupGain + inputGain;
+    processorChain.template get<4>().setGainDecibels(totalGain);
     processorChain.template get<5>().setThreshold(truePeakParam->load());
 
     // Procesar
