@@ -9,7 +9,7 @@
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
-// Procesador personalizado para la Saturación de Cinta
+// Procesador personalizado para Saturación de Cinta
 class TapeSaturation : public juce::dsp::ProcessorBase
 {
 public:
@@ -19,22 +19,56 @@ public:
     {
         auto& block = context.getOutputBlock();
         float drive = driveParam != nullptr ? driveParam->load() : 0.0f;
-        float gain = 1.0f + (drive / 100.0f) * 5.0f; // Factor de saturación
+        float gain = 1.0f + (drive / 100.0f) * 5.0f;
 
         for (int ch = 0; ch < block.getNumChannels(); ++ch)
         {
             float* channelData = block.getChannelPointer(ch);
             for (int i = 0; i < block.getNumSamples(); ++i)
             {
-                // Aplicar saturación suave (Soft Clipping)
                 channelData[i] = std::tanh(channelData[i] * gain);
             }
         }
     }
 
     void reset() override {}
-
     std::atomic<float>* driveParam = nullptr;
+};
+
+// Procesador personalizado para Stereo Imager (Mid/Side)
+class StereoImager : public juce::dsp::ProcessorBase
+{
+public:
+    void prepare (const juce::dsp::ProcessSpec&) override {}
+    
+    void process (const juce::dsp::ProcessContextReplacing<float>& context) override
+    {
+        auto& block = context.getOutputBlock();
+        if (block.getNumChannels() < 2) return; // Solo funciona en estéreo
+
+        float width = widthParam != nullptr ? widthParam->load() : 100.0f;
+        float widthFactor = width / 100.0f; // 1.0 = normal, 2.0 = doble ancho, 0.0 = mono
+
+        for (int i = 0; i < block.getNumSamples(); ++i)
+        {
+            float L = block.getSample(0, i);
+            float R = block.getSample(1, i);
+            
+            // Convertir a Mid/Side
+            float M = (L + R) * 0.5f;
+            float S = (L - R) * 0.5f;
+            
+            // Ajustar el ancho (Side)
+            S *= widthFactor;
+            
+            // Volver a Izquierda/Derecha
+            block.setSample(0, i, M + S);
+            block.setSample(1, i, M - S);
+        }
+    }
+
+    void reset() override {}
+    std::atomic<float>* widthParam = nullptr;
 };
 
 class SynthRitualMasteringProcessor : public juce::AudioProcessor
@@ -71,7 +105,7 @@ public:
 private:
     using EQFilter = juce::dsp::IIR::Filter<float>;
 
-    // Cadena actualizada: EQs -> Comp -> Tape -> Warmth -> Gain -> Limiter
+    // Cadena actualizada: EQs -> Comp -> Tape -> Warmth -> Imager -> Gain -> Limiter
     juce::dsp::ProcessorChain<
         EQFilter,                      // 0: Low Shelf
         EQFilter,                      // 1: Mid Peaking
@@ -79,8 +113,9 @@ private:
         juce::dsp::Compressor<float>,  // 3: Bus Compressor
         TapeSaturation,                // 4: Tape Drive
         EQFilter,                      // 5: Warmth (LowPass)
-        juce::dsp::Gain<float>,        // 6: Output Gain
-        juce::dsp::Limiter<float>      // 7: Limiter
+        StereoImager,                  // 6: Stereo Width
+        juce::dsp::Gain<float>,        // 7: Output Gain
+        juce::dsp::Limiter<float>      // 8: Limiter
     > processorChain;
 
     double currentSampleRate = 44100.0;
@@ -101,6 +136,7 @@ private:
 
     std::atomic<float>* tapeDriveParam = nullptr;
     std::atomic<float>* warmthParam = nullptr;
+    std::atomic<float>* midWidthParam = nullptr; // Usamos Mid Width como control principal
 
     std::atomic<float>* inputGainParam = nullptr;
     std::atomic<float>* truePeakParam = nullptr;

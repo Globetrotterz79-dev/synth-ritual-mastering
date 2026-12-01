@@ -78,12 +78,14 @@ void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samples
 
     tapeDriveParam = parameters.getRawParameterValue("tapeDrive");
     warmthParam = parameters.getRawParameterValue("warmth");
+    midWidthParam = parameters.getRawParameterValue("midWidth");
 
     inputGainParam = parameters.getRawParameterValue("inputGain");
     truePeakParam = parameters.getRawParameterValue("truePeak");
 
-    // Conectar parámetro al procesador de cinta
+    // Conectar parámetros a procesadores personalizados
     processorChain.template get<4>().driveParam = tapeDriveParam;
+    processorChain.template get<6>().widthParam = midWidthParam;
     
     // Inicializar EQs
     processorChain.template get<0>().coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(sampleRate, 100.0f, 0.707f, 1.0f);
@@ -101,8 +103,8 @@ void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samples
     comp.setAttack(0.03f);
     comp.setRelease(0.25f);
     
-    processorChain.template get<6>().setGainDecibels(3.0f);
-    processorChain.template get<7>().setThreshold(-0.3f);
+    processorChain.template get<7>().setGainDecibels(3.0f);
+    processorChain.template get<8>().setThreshold(-0.3f);
     
     processorChain.reset();
     processorChain.prepare({ sampleRate, (juce::uint32)samplesPerBlock, 2 });
@@ -157,7 +159,6 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     float warmth = warmthParam->load();
     if (std::abs(warmth - prevWarmth) > epsilon)
     {
-        // Mapear 0-100 a 20000Hz-2000Hz
         float cutoff = 20000.0f - (warmth / 100.0f) * 18000.0f;
         processorChain.template get<5>().coefficients = juce::dsp::IIR::Coefficients<float>::makeLowPass(currentSampleRate, cutoff);
         prevWarmth = warmth;
@@ -166,8 +167,8 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     // --- SALIDA ---
     float makeupGain = makeupParam->load();
     float inputGain = inputGainParam->load();
-    processorChain.template get<6>().setGainDecibels(makeupGain + inputGain);
-    processorChain.template get<7>().setThreshold(truePeakParam->load());
+    processorChain.template get<7>().setGainDecibels(makeupGain + inputGain);
+    processorChain.template get<8>().setThreshold(truePeakParam->load());
 
     // Procesar
     juce::dsp::AudioBlock<float> block(buffer);
