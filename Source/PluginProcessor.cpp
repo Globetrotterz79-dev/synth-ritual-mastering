@@ -113,6 +113,8 @@ void SynthRitualMasteringProcessor::releaseResources() {}
 void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
     (void)midiMessages;
+    if (activeParam == nullptr)
+        return;
     
     if (activeParam->load() < 0.5f)
         return;

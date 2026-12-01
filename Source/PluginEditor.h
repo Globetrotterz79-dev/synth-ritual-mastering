@@ -13,6 +13,11 @@ public:
         startTimerHz(30);
     }
     
+    ~LevelMeter() override
+    {
+        stopTimer();
+    }
+    
     void timerCallback() override 
     { 
         repaint(); 
@@ -24,8 +29,8 @@ public:
         float levelL = proc.outputLevelLeft.load();
         float levelR = proc.outputLevelRight.load();
         
-        float widthL = juce::jmap(levelL, -60.0f, 0.0f, 0.0f, 1.0f);
-        float widthR = juce::jmap(levelR, -60.0f, 0.0f, 0.0f, 1.0f);
+        float widthL = juce::jlimit(0.0f, 1.0f, juce::jmap(levelL, -60.0f, 0.0f, 0.0f, 1.0f));
+        float widthR = juce::jlimit(0.0f, 1.0f, juce::jmap(levelR, -60.0f, 0.0f, 0.0f, 1.0f));
         
         // Fondo oscuro
         g.setColour(juce::Colour(0xFF111111));
@@ -43,7 +48,6 @@ public:
 private:
     SynthRitualMasteringProcessor& proc;
 };
-
 class SynthRitualMasteringEditor : public juce::AudioProcessorEditor
 {
 public:
