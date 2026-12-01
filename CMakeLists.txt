@@ -3,7 +3,6 @@ project(SynthRitualMasteringSuite VERSION 1.0.0)
 
 set(CMAKE_CXX_STANDARD 17)
 
-# Descargar JUCE 8 (sin VST2, compila limpio en Windows)
 include(FetchContent)
 FetchContent_Declare(
     JUCE
@@ -12,7 +11,6 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
-# Crear el plugin VST3 y AU
 juce_add_plugin(SynthRitualMastering
     COMPANY_NAME "SYNTHRITUAL"
     PLUGIN_MANUFACTURER_CODE SyRi
@@ -28,14 +26,13 @@ juce_add_plugin(SynthRitualMastering
     BUNDLE_ID "com.synthritual.mastering"
 )
 
-# Archivos fuente
 target_sources(SynthRitualMastering
     PRIVATE
         Source/PluginProcessor.cpp
         Source/PluginEditor.cpp
+        Source/CustomLookAndFeel.cpp
 )
 
-# Enlaces necesarios
 target_link_libraries(SynthRitualMastering
     PRIVATE
         juce::juce_audio_utils
