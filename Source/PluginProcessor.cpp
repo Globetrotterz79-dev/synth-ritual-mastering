@@ -86,13 +86,13 @@ void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samples
     processorChain.template get<1>().coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(sampleRate, 1152.0f, 1.0f, 1.0f);
     processorChain.template get<2>().coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 7044.0f, 0.707f, 1.0f);
     
-    // Inicializar Compresor
+    // Inicializar Compresor (usando setters públicos)
     auto& comp = processorChain.template get<3>();
-    comp->threshold = -18.0f;
-    comp->ratio = 4.0f;
-    comp->attack = 0.03f; // 30ms en segundos
-    comp->release = 0.25f; // 250ms en segundos
-    comp->makeUpGain = 3.0f;
+    comp.setThreshold(-18.0f);
+    comp.setRatio(4.0f);
+    comp.setAttack(0.03f); // 30ms en segundos
+    comp.setRelease(0.25f); // 250ms en segundos
+    comp.setMakeUpGain(3.0f);
     
     processorChain.template get<4>().setGainDecibels(0.0f);
     processorChain.template get<5>().setThreshold(-0.3f);
@@ -139,14 +139,13 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         prevHighGain = highGain; prevHighFreq = highFreq;
     }
 
-    // --- COMPRESOR ---
+    // --- COMPRESOR (usando setters públicos) ---
     auto& comp = processorChain.template get<3>();
-    comp->threshold = thresholdParam->load();
-    comp->ratio = ratioParam->load();
-    // Convertir ms a segundos
-    comp->attack = attackParam->load() / 1000.0f;
-    comp->release = releaseParam->load() / 1000.0f;
-    comp->makeUpGain = makeupParam->load();
+    comp.setThreshold(thresholdParam->load());
+    comp.setRatio(ratioParam->load());
+    comp.setAttack(attackParam->load() / 1000.0f); // Convertir ms a segundos
+    comp.setRelease(releaseParam->load() / 1000.0f); // Convertir ms a segundos
+    comp.setMakeUpGain(makeupParam->load());
 
     // --- SALIDA ---
     processorChain.template get<4>().setGainDecibels(inputGainParam->load());
