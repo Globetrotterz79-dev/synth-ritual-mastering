@@ -43,7 +43,7 @@ void CustomLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& 
     g.setColour(button.getToggleState() ? juce::Colour(0xFF00D4FF) : juce::Colour(0xFF333333));
     g.fillRoundedRectangle(bounds, cornerSize);
     g.setColour(juce::Colours::white);
-    g.setFont(12.0f);
+    g.setFont(juce::Font(juce::FontOptions(12.0f)));
     g.drawText(button.getButtonText(), bounds.toNearestInt(), juce::Justification::centred);
 }
 
@@ -64,7 +64,7 @@ void CustomLookAndFeel::drawTabButton (juce::TabBarButton& button, juce::Graphic
     g.fillRect(area);
 
     g.setColour(isSelected ? juce::Colours::white : juce::Colour(0xFF888888));
-    g.setFont(14.0f);
+    g.setFont(juce::Font(juce::FontOptions(14.0f)));
     g.drawText(button.getButtonText(), area, juce::Justification::centred);
     
     if (isSelected)
@@ -72,11 +72,4 @@ void CustomLookAndFeel::drawTabButton (juce::TabBarButton& button, juce::Graphic
         g.setColour(button.findColour(juce::TabbedButtonBar::frontTabColourId));
         g.fillRect(area.removeFromBottom(2));
     }
-}
-
-void CustomLookAndFeel::drawTabAreaBehindFrontTab (juce::TabbedButtonBar& bar, juce::Graphics& g,
-                                                   int w, int h)
-{
-    g.setColour(juce::Colour(0xFF121212));
-    g.fillRect(0, 0, w, h);
 }

@@ -13,11 +13,8 @@ public:
     void drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
                           bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
 
-    // Nuevos métodos para las pestañas
     void drawTabButton (juce::TabBarButton& button, juce::Graphics& g,
                         bool isMouseOver, bool isMouseDown) override;
-    void drawTabAreaBehindFrontTab (juce::TabbedButtonBar& bar, juce::Graphics& g,
-                                    int w, int h) override;
 
 private:
     juce::Colour bgDark;
