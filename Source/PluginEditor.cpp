@@ -26,38 +26,38 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFFFF006E), &limiterPanel, false);
     addAndMakeVisible(tabbedComp);
 
-    // --- CREAR PERILLAS TAPE (Naranja) ---
+    // --- PERILLAS TAPE (Naranja) ---
     tapeDriveKnob = std::make_unique<Knob>(processorRef.parameters, "tapeDrive", "TAPE DRIVE");
-    tapeDriveKnob->slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF9F1C));
+    tapeDriveKnob->setColour(juce::Colour(0xFFFF9F1C));
     tapePanel.addAndMakeVisible(tapeDriveKnob.get());
 
     warmthKnob = std::make_unique<Knob>(processorRef.parameters, "warmth", "WARMTH");
-    warmthKnob->slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF9F1C));
+    warmthKnob->setColour(juce::Colour(0xFFFF9F1C));
     tapePanel.addAndMakeVisible(warmthKnob.get());
 
     dryWetKnob = std::make_unique<Knob>(processorRef.parameters, "dryWet", "DRY / WET");
-    dryWetKnob->slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF9F1C));
+    dryWetKnob->setColour(juce::Colour(0xFFFF9F1C));
     tapePanel.addAndMakeVisible(dryWetKnob.get());
 
-    // --- CREAR PERILLAS COMP (Verde) ---
+    // --- PERILLAS COMP (Verde) ---
     thresholdKnob = std::make_unique<Knob>(processorRef.parameters, "threshold", "THRESHOLD");
-    thresholdKnob->slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
+    thresholdKnob->setColour(juce::Colour(0xFF2EC4B6));
     compPanel.addAndMakeVisible(thresholdKnob.get());
 
     ratioKnob = std::make_unique<Knob>(processorRef.parameters, "ratio", "RATIO");
-    ratioKnob->slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
+    ratioKnob->setColour(juce::Colour(0xFF2EC4B6));
     compPanel.addAndMakeVisible(ratioKnob.get());
 
     attackKnob = std::make_unique<Knob>(processorRef.parameters, "attack", "ATTACK");
-    attackKnob->slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
+    attackKnob->setColour(juce::Colour(0xFF2EC4B6));
     compPanel.addAndMakeVisible(attackKnob.get());
 
     releaseKnob = std::make_unique<Knob>(processorRef.parameters, "release", "RELEASE");
-    releaseKnob->slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
+    releaseKnob->setColour(juce::Colour(0xFF2EC4B6));
     compPanel.addAndMakeVisible(releaseKnob.get());
 
     makeupKnob = std::make_unique<Knob>(processorRef.parameters, "makeup", "MAKEUP GAIN");
-    makeupKnob->slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
+    makeupKnob->setColour(juce::Colour(0xFF2EC4B6));
     compPanel.addAndMakeVisible(makeupKnob.get());
 }
 
@@ -86,18 +86,19 @@ void SynthRitualMasteringEditor::resized()
     activeButton.setBounds(headerArea.removeFromRight(100).reduced(10));
     tabbedComp.setBounds(bounds);
 
-    // Posicionar Perillas Tape (3 en fila)
     int knobSize = 80;
     int spacing = 20;
+    
+    // Perillas Tape (3 en fila)
     int totalWidthTape = (knobSize * 3) + (spacing * 2);
     int startX_Tape = (tapePanel.getWidth() - totalWidthTape) / 2;
-    int startY_Tape = (tapePanel.getHeight() - knobSize - 40) / 2; // Centrado vertical
+    int startY_Tape = (tapePanel.getHeight() - knobSize - 40) / 2;
 
     tapeDriveKnob->setBounds(startX_Tape, startY_Tape, knobSize, knobSize + 40);
     warmthKnob->setBounds(startX_Tape + knobSize + spacing, startY_Tape, knobSize, knobSize + 40);
     dryWetKnob->setBounds(startX_Tape + (knobSize + spacing) * 2, startY_Tape, knobSize, knobSize + 40);
 
-    // Posicionar Perillas Comp (5 en fila)
+    // Perillas Comp (5 en fila)
     int totalWidthComp = (knobSize * 5) + (spacing * 4);
     int startX_Comp = (compPanel.getWidth() - totalWidthComp) / 2;
     int startY_Comp = (compPanel.getHeight() - knobSize - 40) / 2;

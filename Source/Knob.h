@@ -11,6 +11,9 @@ public:
     void resized() override;
     void sliderValueChanged(juce::Slider* slider) override;
 
+    // Método público para cambiar el color del arco
+    void setColour(juce::Colour newColour);
+
 private:
     juce::Slider slider;
     juce::Label nameLabel;

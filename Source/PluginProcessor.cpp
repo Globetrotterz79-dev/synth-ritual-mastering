@@ -47,9 +47,7 @@ SynthRitualMasteringProcessor::SynthRitualMasteringProcessor()
 {
 }
 
-SynthRitualMasteringProcessor::~SynthRitualMasteringProcessor()
-{
-}
+SynthRitualMasteringProcessor::~SynthRitualMasteringProcessor() {}
 
 bool SynthRitualMasteringProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
@@ -65,19 +63,17 @@ void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samples
     processorChain.prepare({ sampleRate, (juce::uint32)samplesPerBlock, 2 });
 }
 
-void SynthRitualMasteringProcessor::releaseResources()
-{
-}
+void SynthRitualMasteringProcessor::releaseResources() {}
 
 void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
+    (void)midiMessages;
     juce::ScopedNoDenormals noDenormals;
     auto totalNumInputChannels = getTotalNumInputChannels();
     auto totalNumOutputChannels = getTotalNumOutputChannels();
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear(i, 0, buffer.getNumSamples());
     
-    // Crear un AudioBlock a partir del buffer y luego el contexto
     juce::dsp::AudioBlock<float> block(buffer);
     juce::dsp::ProcessContextReplacing<float> context(block);
     processorChain.process(context);
