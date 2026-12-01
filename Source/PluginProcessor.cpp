@@ -29,7 +29,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     params.push_back(std::make_unique<juce::AudioParameterFloat>("inputGain", "Input Gain", juce::NormalisableRange<float>(-24.0f, 24.0f, 0.1f), 4.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("truePeak", "True Peak Ceiling", juce::NormalisableRange<float>(-1.0f, 0.0f, 0.1f), -0.3f));
     
-    // NUEVO: Parámetro Master Bypass
     params.push_back(std::make_unique<juce::AudioParameterBool>("active", "Active", true));
     
     return { params.begin(), params.end() };
@@ -84,7 +83,7 @@ void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samples
 
     inputGainParam = parameters.getRawParameterValue("inputGain");
     truePeakParam = parameters.getRawParameterValue("truePeak");
-    activeParam = parameters.getRawParameterValue("active"); // NUEVO
+    activeParam = parameters.getRawParameterValue("active");
 
     processorChain.template get<4>().driveParam = tapeDriveParam;
     processorChain.template get<6>().widthParam = midWidthParam;
@@ -115,9 +114,8 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
 {
     (void)midiMessages;
     
-    // NUEVO: Master Bypass
     if (activeParam->load() < 0.5f)
-        return; // Si está desactivado, saltamos todo el procesamiento (Dry)
+        return;
 
     juce::ScopedNoDenormals noDenormals;
     auto totalNumInputChannels = getTotalNumInputChannels();
@@ -173,6 +171,16 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     juce::dsp::AudioBlock<float> block(buffer);
     juce::dsp::ProcessContextReplacing<float> context(block);
     processorChain.process(context);
+
+    // NUEVO: Calcular el nivel de pico (Peak) en dB para los medidores
+    float maxL = 0.0f, maxR = 0.0f;
+    for (int i = 0; i < buffer.getNumSamples(); ++i)
+    {
+        maxL = std::max(maxL, std::abs(buffer.getSample(0, i)));
+        maxR = std::max(maxR, std::abs(buffer.getSample(1, i)));
+    }
+    outputLevelLeft.store(juce::Decibels::gainToDecibels(maxL, -100.0f));
+    outputLevelRight.store(juce::Decibels::gainToDecibels(maxR, -100.0f));
 }
 
 juce::AudioProcessorEditor* SynthRitualMasteringProcessor::createEditor()

@@ -88,6 +88,10 @@ public:
 
     juce::AudioProcessorValueTreeState parameters;
 
+    // NUEVO: Variables públicas para los medidores (Thread-safe)
+    std::atomic<float> outputLevelLeft{ -100.0f };
+    std::atomic<float> outputLevelRight{ -100.0f };
+
 private:
     using EQFilter = juce::dsp::IIR::Filter<float>;
 
@@ -122,7 +126,7 @@ private:
 
     std::atomic<float>* inputGainParam = nullptr;
     std::atomic<float>* truePeakParam = nullptr;
-    std::atomic<float>* activeParam = nullptr; // NUEVO: Botón ACTIVE
+    std::atomic<float>* activeParam = nullptr;
 
     float prevLowGain = 0.0f, prevLowFreq = 100.0f;
     float prevMidGain = 0.0f, prevMidFreq = 1152.0f;
