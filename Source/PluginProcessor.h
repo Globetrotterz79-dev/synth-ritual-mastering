@@ -7,7 +7,6 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_dsp/juce_dsp.h>
 
-// Declaración de la función libre
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
 class SynthRitualMasteringProcessor : public juce::AudioProcessor
@@ -18,14 +17,11 @@ public:
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
-
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
-
     void processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages) override;
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
-
     const juce::String getName() const override { return JucePlugin_Name; }
 
     bool acceptsMidi() const override { return false; }
@@ -45,11 +41,23 @@ public:
     juce::AudioProcessorValueTreeState parameters;
 
 private:
+    using EQFilter = juce::dsp::IIR::Filter<float>;
+
+    // Chain: LowShelf -> MidPeaking -> HighShelf -> Gain -> Limiter
     juce::dsp::ProcessorChain<
-        juce::dsp::Gain<float>,
-        juce::dsp::Gain<float>,
-        juce::dsp::Limiter<float>
+        EQFilter,                  // 0: Low Shelf
+        EQFilter,                  // 1: Mid Peaking
+        EQFilter,                  // 2: High Shelf
+        juce::dsp::Gain<float>,    // 3: Output Gain
+        juce::dsp::Limiter<float>  // 4: Limiter
     > processorChain;
+
+    double currentSampleRate = 44100.0;
+
+    // Valores anteriores para evitar recalcular si no cambian
+    float prevLowGain = 0.0f, prevLowFreq = 0.0f;
+    float prevMidGain = 0.0f, prevMidFreq = 0.0f;
+    float prevHighGain = 0.0f, prevHighFreq = 0.0f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynthRitualMasteringProcessor)
 };
