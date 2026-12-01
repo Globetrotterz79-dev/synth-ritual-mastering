@@ -31,6 +31,7 @@ target_sources(SynthRitualMastering
         Source/PluginProcessor.cpp
         Source/PluginEditor.cpp
         Source/CustomLookAndFeel.cpp
+        Source/Knob.cpp
 )
 
 target_link_libraries(SynthRitualMastering
