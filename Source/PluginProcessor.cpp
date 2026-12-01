@@ -92,7 +92,7 @@ void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samples
     comp.setRatio(4.0f);
     comp.setAttack(0.03f); // 30ms en segundos
     comp.setRelease(0.25f); // 250ms en segundos
-    comp.setMakeUpGain(3.0f);
+    comp.setMakeupGain(3.0f);
     
     processorChain.template get<4>().setGainDecibels(0.0f);
     processorChain.template get<5>().setThreshold(-0.3f);
@@ -145,7 +145,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     comp.setRatio(ratioParam->load());
     comp.setAttack(attackParam->load() / 1000.0f); // Convertir ms a segundos
     comp.setRelease(releaseParam->load() / 1000.0f); // Convertir ms a segundos
-    comp.setMakeUpGain(makeupParam->load());
+    comp.setMakeupGain(makeupParam->load());
 
     // --- SALIDA ---
     processorChain.template get<4>().setGainDecibels(inputGainParam->load());
