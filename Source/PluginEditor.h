@@ -16,12 +16,19 @@ public:
 private:
     SynthRitualMasteringProcessor& processorRef;
 
-    // Nuestro diseño personalizado
     CustomLookAndFeel customLookAndFeel;
 
-    // Componentes básicos de la interfaz
+    // Componente principal de pestañas
+    juce::TabbedComponent tabbedComp;
+    
+    // Paneles vacíos para cada pestaña (los llenaremos después)
+    juce::Component eqPanel;
+    juce::Component imagerPanel;
+    juce::Component tapePanel;
+    juce::Component compPanel;
+    juce::Component limiterPanel;
+
     juce::Label headerLabel;
-    juce::Label subHeaderLabel;
     juce::TextButton activeButton;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynthRitualMasteringEditor)
