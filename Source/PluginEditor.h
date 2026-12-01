@@ -23,21 +23,16 @@ private:
     juce::Label headerLabel;
     juce::TextButton activeButton;
 
-    // Perillas EQ (Azul)
+    // NUEVO: Conexión del botón al parámetro "active"
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> activeAttachment;
+
     std::unique_ptr<Knob> lowGainKnob, lowFreqKnob;
     std::unique_ptr<Knob> midGainKnob, midFreqKnob;
     std::unique_ptr<Knob> highGainKnob, highFreqKnob;
 
-    // Perillas Imager (Morado)
     std::unique_ptr<Knob> lowWidthKnob, midWidthKnob, highWidthKnob;
-
-    // Perillas Tape (Naranja)
     std::unique_ptr<Knob> tapeDriveKnob, warmthKnob, dryWetKnob;
-
-    // Perillas Comp (Verde)
     std::unique_ptr<Knob> thresholdKnob, ratioKnob, attackKnob, releaseKnob, makeupKnob;
-
-    // Perillas Limiter (Rosa)
     std::unique_ptr<Knob> inputGainKnob, truePeakKnob;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynthRitualMasteringEditor)
