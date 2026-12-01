@@ -9,6 +9,34 @@
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
+// Procesador personalizado para la Saturación de Cinta
+class TapeSaturation : public juce::dsp::ProcessorBase
+{
+public:
+    void prepare (const juce::dsp::ProcessSpec&) override {}
+    
+    void process (const juce::dsp::ProcessContextReplacing<float>& context) override
+    {
+        auto& block = context.getOutputBlock();
+        float drive = driveParam != nullptr ? driveParam->load() : 0.0f;
+        float gain = 1.0f + (drive / 100.0f) * 5.0f; // Factor de saturación
+
+        for (int ch = 0; ch < block.getNumChannels(); ++ch)
+        {
+            float* channelData = block.getChannelPointer(ch);
+            for (int i = 0; i < block.getNumSamples(); ++i)
+            {
+                // Aplicar saturación suave (Soft Clipping)
+                channelData[i] = std::tanh(channelData[i] * gain);
+            }
+        }
+    }
+
+    void reset() override {}
+
+    std::atomic<float>* driveParam = nullptr;
+};
+
 class SynthRitualMasteringProcessor : public juce::AudioProcessor
 {
 public:
@@ -43,19 +71,21 @@ public:
 private:
     using EQFilter = juce::dsp::IIR::Filter<float>;
 
-    // Cadena actualizada: EQs -> Compresor -> Gain -> Limiter
+    // Cadena actualizada: EQs -> Comp -> Tape -> Warmth -> Gain -> Limiter
     juce::dsp::ProcessorChain<
         EQFilter,                      // 0: Low Shelf
         EQFilter,                      // 1: Mid Peaking
         EQFilter,                      // 2: High Shelf
         juce::dsp::Compressor<float>,  // 3: Bus Compressor
-        juce::dsp::Gain<float>,        // 4: Output Gain
-        juce::dsp::Limiter<float>      // 5: Limiter
+        TapeSaturation,                // 4: Tape Drive
+        EQFilter,                      // 5: Warmth (LowPass)
+        juce::dsp::Gain<float>,        // 6: Output Gain
+        juce::dsp::Limiter<float>      // 7: Limiter
     > processorChain;
 
     double currentSampleRate = 44100.0;
 
-    // Punteros atómicos EQ
+    // Punteros atómicos
     std::atomic<float>* lowGainParam = nullptr;
     std::atomic<float>* lowFreqParam = nullptr;
     std::atomic<float>* midGainParam = nullptr;
@@ -63,21 +93,23 @@ private:
     std::atomic<float>* highGainParam = nullptr;
     std::atomic<float>* highFreqParam = nullptr;
 
-    // Punteros atómicos Compresor
     std::atomic<float>* thresholdParam = nullptr;
     std::atomic<float>* ratioParam = nullptr;
     std::atomic<float>* attackParam = nullptr;
     std::atomic<float>* releaseParam = nullptr;
     std::atomic<float>* makeupParam = nullptr;
 
-    // Punteros atómicos Salida
+    std::atomic<float>* tapeDriveParam = nullptr;
+    std::atomic<float>* warmthParam = nullptr;
+
     std::atomic<float>* inputGainParam = nullptr;
     std::atomic<float>* truePeakParam = nullptr;
 
-    // Valores anteriores EQ
+    // Valores anteriores
     float prevLowGain = 0.0f, prevLowFreq = 100.0f;
     float prevMidGain = 0.0f, prevMidFreq = 1152.0f;
     float prevHighGain = 0.0f, prevHighFreq = 7044.0f;
+    float prevWarmth = 40.0f;
 
     static constexpr float epsilon = 0.001f;
 
