@@ -62,23 +62,40 @@ void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samples
 {
     currentSampleRate = sampleRate;
     
-    // Obtener punteros atómicos a los parámetros (thread-safe y eficiente)
+    // Punteros EQ
     lowGainParam = parameters.getRawParameterValue("lowGain");
     lowFreqParam = parameters.getRawParameterValue("lowFreq");
     midGainParam = parameters.getRawParameterValue("midGain");
     midFreqParam = parameters.getRawParameterValue("midFreq");
     highGainParam = parameters.getRawParameterValue("highGain");
     highFreqParam = parameters.getRawParameterValue("highFreq");
+
+    // Punteros Compresor
+    thresholdParam = parameters.getRawParameterValue("threshold");
+    ratioParam = parameters.getRawParameterValue("ratio");
+    attackParam = parameters.getRawParameterValue("attack");
+    releaseParam = parameters.getRawParameterValue("release");
+    makeupParam = parameters.getRawParameterValue("makeup");
+
+    // Punteros Salida
     inputGainParam = parameters.getRawParameterValue("inputGain");
     truePeakParam = parameters.getRawParameterValue("truePeak");
     
-    // Resetear filtros EQ con valores por defecto
+    // Inicializar EQs
     processorChain.template get<0>().coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(sampleRate, 100.0f, 0.707f, 1.0f);
     processorChain.template get<1>().coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(sampleRate, 1152.0f, 1.0f, 1.0f);
     processorChain.template get<2>().coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(sampleRate, 7044.0f, 0.707f, 1.0f);
     
-    processorChain.template get<3>().setGainDecibels(0.0f);
-    processorChain.template get<4>().setThreshold(-0.3f);
+    // Inicializar Compresor
+    auto& comp = processorChain.template get<3>();
+    comp->threshold = -18.0f;
+    comp->ratio = 4.0f;
+    comp->attack = 0.03f; // 30ms en segundos
+    comp->release = 0.25f; // 250ms en segundos
+    comp->makeUpGain = 3.0f;
+    
+    processorChain.template get<4>().setGainDecibels(0.0f);
+    processorChain.template get<5>().setThreshold(-0.3f);
     
     processorChain.reset();
     processorChain.prepare({ sampleRate, (juce::uint32)samplesPerBlock, 2 });
@@ -95,29 +112,26 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear(i, 0, buffer.getNumSamples());
 
-    // Leer parámetros del EQ (thread-safe con atomic)
-    float lowGain  = lowGainParam->load();
-    float lowFreq  = lowFreqParam->load();
-    float midGain  = midGainParam->load();
-    float midFreq  = midFreqParam->load();
+    // --- EQ ---
+    float lowGain = lowGainParam->load();
+    float lowFreq = lowFreqParam->load();
+    float midGain = midGainParam->load();
+    float midFreq = midFreqParam->load();
     float highGain = highGainParam->load();
     float highFreq = highFreqParam->load();
 
-    // Solo recalcular coeficientes si cambian significativamente
     if (std::abs(lowGain - prevLowGain) > epsilon || std::abs(lowFreq - prevLowFreq) > epsilon)
     {
         float gainLinear = std::pow(10.0f, lowGain / 20.0f);
         processorChain.template get<0>().coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(currentSampleRate, lowFreq, 0.707f, gainLinear);
         prevLowGain = lowGain; prevLowFreq = lowFreq;
     }
-    
     if (std::abs(midGain - prevMidGain) > epsilon || std::abs(midFreq - prevMidFreq) > epsilon)
     {
         float gainLinear = std::pow(10.0f, midGain / 20.0f);
         processorChain.template get<1>().coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(currentSampleRate, midFreq, 1.0f, gainLinear);
         prevMidGain = midGain; prevMidFreq = midFreq;
     }
-    
     if (std::abs(highGain - prevHighGain) > epsilon || std::abs(highFreq - prevHighFreq) > epsilon)
     {
         float gainLinear = std::pow(10.0f, highGain / 20.0f);
@@ -125,13 +139,20 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         prevHighGain = highGain; prevHighFreq = highFreq;
     }
 
-    // Leer parámetros de salida
-    float inputGain = inputGainParam->load();
-    float truePeak  = truePeakParam->load();
-    processorChain.template get<3>().setGainDecibels(inputGain);
-    processorChain.template get<4>().setThreshold(truePeak);
+    // --- COMPRESOR ---
+    auto& comp = processorChain.template get<3>();
+    comp->threshold = thresholdParam->load();
+    comp->ratio = ratioParam->load();
+    // Convertir ms a segundos
+    comp->attack = attackParam->load() / 1000.0f;
+    comp->release = releaseParam->load() / 1000.0f;
+    comp->makeUpGain = makeupParam->load();
 
-    // Procesar el audio
+    // --- SALIDA ---
+    processorChain.template get<4>().setGainDecibels(inputGainParam->load());
+    processorChain.template get<5>().setThreshold(truePeakParam->load());
+
+    // Procesar
     juce::dsp::AudioBlock<float> block(buffer);
     juce::dsp::ProcessContextReplacing<float> context(block);
     processorChain.process(context);

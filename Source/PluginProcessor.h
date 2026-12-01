@@ -43,27 +43,38 @@ public:
 private:
     using EQFilter = juce::dsp::IIR::Filter<float>;
 
+    // Cadena actualizada: EQs -> Compresor -> Gain -> Limiter
     juce::dsp::ProcessorChain<
-        EQFilter,
-        EQFilter,
-        EQFilter,
-        juce::dsp::Gain<float>,
-        juce::dsp::Limiter<float>
+        EQFilter,                      // 0: Low Shelf
+        EQFilter,                      // 1: Mid Peaking
+        EQFilter,                      // 2: High Shelf
+        juce::dsp::Compressor<float>,  // 3: Bus Compressor
+        juce::dsp::Gain<float>,        // 4: Output Gain
+        juce::dsp::Limiter<float>      // 5: Limiter
     > processorChain;
 
     double currentSampleRate = 44100.0;
 
-    // Punteros atómicos para leer parámetros sin bloqueos (thread-safe)
+    // Punteros atómicos EQ
     std::atomic<float>* lowGainParam = nullptr;
     std::atomic<float>* lowFreqParam = nullptr;
     std::atomic<float>* midGainParam = nullptr;
     std::atomic<float>* midFreqParam = nullptr;
     std::atomic<float>* highGainParam = nullptr;
     std::atomic<float>* highFreqParam = nullptr;
+
+    // Punteros atómicos Compresor
+    std::atomic<float>* thresholdParam = nullptr;
+    std::atomic<float>* ratioParam = nullptr;
+    std::atomic<float>* attackParam = nullptr;
+    std::atomic<float>* releaseParam = nullptr;
+    std::atomic<float>* makeupParam = nullptr;
+
+    // Punteros atómicos Salida
     std::atomic<float>* inputGainParam = nullptr;
     std::atomic<float>* truePeakParam = nullptr;
 
-    // Valores anteriores para evitar recalcular
+    // Valores anteriores EQ
     float prevLowGain = 0.0f, prevLowFreq = 100.0f;
     float prevMidGain = 0.0f, prevMidFreq = 1152.0f;
     float prevHighGain = 0.0f, prevHighFreq = 7044.0f;
