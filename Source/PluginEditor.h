@@ -23,17 +23,22 @@ private:
     juce::Label headerLabel;
     juce::TextButton activeButton;
 
-    // Perillas para Tape Saturation (Naranja)
-    std::unique_ptr<Knob> tapeDriveKnob;
-    std::unique_ptr<Knob> warmthKnob;
-    std::unique_ptr<Knob> dryWetKnob;
+    // Perillas EQ (Azul)
+    std::unique_ptr<Knob> lowGainKnob, lowFreqKnob;
+    std::unique_ptr<Knob> midGainKnob, midFreqKnob;
+    std::unique_ptr<Knob> highGainKnob, highFreqKnob;
 
-    // Perillas para Bus Compressor (Verde)
-    std::unique_ptr<Knob> thresholdKnob;
-    std::unique_ptr<Knob> ratioKnob;
-    std::unique_ptr<Knob> attackKnob;
-    std::unique_ptr<Knob> releaseKnob;
-    std::unique_ptr<Knob> makeupKnob;
+    // Perillas Imager (Morado)
+    std::unique_ptr<Knob> lowWidthKnob, midWidthKnob, highWidthKnob;
+
+    // Perillas Tape (Naranja)
+    std::unique_ptr<Knob> tapeDriveKnob, warmthKnob, dryWetKnob;
+
+    // Perillas Comp (Verde)
+    std::unique_ptr<Knob> thresholdKnob, ratioKnob, attackKnob, releaseKnob, makeupKnob;
+
+    // Perillas Limiter (Rosa)
+    std::unique_ptr<Knob> inputGainKnob, truePeakKnob;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynthRitualMasteringEditor)
 };
