@@ -14,7 +14,8 @@ void CustomLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
                                          const float rotaryEndAngle, juce::Slider& slider)
 {
     auto radius = juce::jmin(width, height) / 2.0f;
-    auto centre = juce::Point<float>(x + width * 0.5f, y + height * 0.5f);
+    auto centre = juce::Point<float>(static_cast<float>(x) + static_cast<float>(width) * 0.5f,
+                                     static_cast<float>(y) + static_cast<float>(height) * 0.5f);
     auto radiusToUse = radius - 4.0f;
     auto toAngle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
     auto lineW = 3.0f;
@@ -38,6 +39,9 @@ void CustomLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
 void CustomLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
                                          bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown)
 {
+    (void)shouldDrawButtonAsHighlighted;
+    (void)shouldDrawButtonAsDown;
+    
     auto bounds = button.getLocalBounds().toFloat().reduced(4.0f);
     auto cornerSize = 4.0f;
     g.setColour(button.getToggleState() ? juce::Colour(0xFF00D4FF) : juce::Colour(0xFF333333));
@@ -50,26 +54,32 @@ void CustomLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& 
 void CustomLookAndFeel::drawTabButton (juce::TabBarButton& button, juce::Graphics& g,
                                        bool isMouseOver, bool isMouseDown)
 {
+    (void)isMouseOver;
+    (void)isMouseDown;
+    
     auto area = button.getBounds();
     auto isSelected = button.getToggleState();
     
+    // Color de fondo de la pestaña
     if (isSelected)
     {
-        g.setColour(button.findColour(juce::TabbedButtonBar::frontTabColourId));
+        g.setColour(juce::Colour(0xFF2A2A2A)); // Gris más claro para pestaña activa
     }
     else
     {
-        g.setColour(juce::Colour(0xFF1E1E1E));
+        g.setColour(juce::Colour(0xFF1E1E1E)); // Gris oscuro para pestañas inactivas
     }
     g.fillRect(area);
 
+    // Texto de la pestaña
     g.setColour(isSelected ? juce::Colours::white : juce::Colour(0xFF888888));
     g.setFont(juce::Font(juce::FontOptions(14.0f)));
     g.drawText(button.getButtonText(), area, juce::Justification::centred);
     
+    // Línea de color debajo de la pestaña activa
     if (isSelected)
     {
-        g.setColour(button.findColour(juce::TabbedButtonBar::frontTabColourId));
+        g.setColour(juce::Colour(0xFF00D4FF)); // Azul cian como color por defecto
         g.fillRect(area.removeFromBottom(2));
     }
 }
