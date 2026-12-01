@@ -43,21 +43,32 @@ public:
 private:
     using EQFilter = juce::dsp::IIR::Filter<float>;
 
-    // Chain: LowShelf -> MidPeaking -> HighShelf -> Gain -> Limiter
     juce::dsp::ProcessorChain<
-        EQFilter,                  // 0: Low Shelf
-        EQFilter,                  // 1: Mid Peaking
-        EQFilter,                  // 2: High Shelf
-        juce::dsp::Gain<float>,    // 3: Output Gain
-        juce::dsp::Limiter<float>  // 4: Limiter
+        EQFilter,
+        EQFilter,
+        EQFilter,
+        juce::dsp::Gain<float>,
+        juce::dsp::Limiter<float>
     > processorChain;
 
     double currentSampleRate = 44100.0;
 
-    // Valores anteriores para evitar recalcular si no cambian
-    float prevLowGain = 0.0f, prevLowFreq = 0.0f;
-    float prevMidGain = 0.0f, prevMidFreq = 0.0f;
-    float prevHighGain = 0.0f, prevHighFreq = 0.0f;
+    // Punteros atómicos para leer parámetros sin bloqueos (thread-safe)
+    std::atomic<float>* lowGainParam = nullptr;
+    std::atomic<float>* lowFreqParam = nullptr;
+    std::atomic<float>* midGainParam = nullptr;
+    std::atomic<float>* midFreqParam = nullptr;
+    std::atomic<float>* highGainParam = nullptr;
+    std::atomic<float>* highFreqParam = nullptr;
+    std::atomic<float>* inputGainParam = nullptr;
+    std::atomic<float>* truePeakParam = nullptr;
+
+    // Valores anteriores para evitar recalcular
+    float prevLowGain = 0.0f, prevLowFreq = 100.0f;
+    float prevMidGain = 0.0f, prevMidFreq = 1152.0f;
+    float prevHighGain = 0.0f, prevHighFreq = 7044.0f;
+
+    static constexpr float epsilon = 0.001f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynthRitualMasteringProcessor)
 };
