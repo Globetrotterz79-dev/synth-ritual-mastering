@@ -119,55 +119,74 @@ void SynthRitualMasteringEditor::paint (juce::Graphics& g)
 void SynthRitualMasteringEditor::resized()
 {
     auto bounds = getLocalBounds();
+    
+    // 1. Header y Botón Active
     auto headerArea = bounds.removeFromTop(60);
     headerLabel.setBounds(headerArea.removeFromTop(35));
     activeButton.setBounds(headerArea.removeFromRight(100).reduced(10));
+    
+    // 2. Área principal para las pestañas
     tabbedComp.setBounds(bounds);
-
-    // NUEVO: Posicionar el medidor en el footer (a la derecha)
+    
+    // 3. Medidor en el footer (con protección para no romperse si la ventana es muy pequeña)
     auto footerArea = getLocalBounds().removeFromBottom(30);
-    levelMeter.setBounds(footerArea.removeFromRight(300).reduced(5, 5));
+    if (footerArea.getWidth() > 310 && footerArea.getHeight() > 10)
+    {
+        levelMeter.setBounds(footerArea.removeFromRight(300).reduced(5, 5));
+    }
+    else
+    {
+        levelMeter.setBounds(0, 0, 0, 0); // Ocultar si no hay espacio
+    }
 
+    // 4. Posicionamiento de los Knobs (Usamos el área de las pestañas, que siempre es estable)
     int knobSize = 80;
     int spacing = 20;
     int knobHeight = knobSize + 40;
+    
+    // Usamos los bounds del tabbedComp en lugar de los paneles individuales para evitar crashes
+    auto tabArea = tabbedComp.getBounds();
+    int startX = (tabArea.getWidth() - ((knobSize * 3) + (spacing * 2))) / 2;
+    int startY = (tabArea.getHeight() - ((knobHeight * 2) + spacing)) / 2;
+    
+    // Aseguramos que no haya coordenadas negativas
+    if (startX < 0) startX = 10;
+    if (startY < 0) startY = 10;
 
-    int totalWidthEQ = (knobSize * 3) + (spacing * 2);
-    int startX_EQ = (eqPanel.getWidth() - totalWidthEQ) / 2;
-    int startY_EQ = (eqPanel.getHeight() - (knobHeight * 2) - spacing) / 2;
-    lowGainKnob->setBounds(startX_EQ, startY_EQ, knobSize, knobHeight);
-    lowFreqKnob->setBounds(startX_EQ + knobSize + spacing, startY_EQ, knobSize, knobHeight);
-    midGainKnob->setBounds(startX_EQ + (knobSize + spacing) * 2, startY_EQ, knobSize, knobHeight);
-    midFreqKnob->setBounds(startX_EQ, startY_EQ + knobHeight + spacing, knobSize, knobHeight);
-    highGainKnob->setBounds(startX_EQ + knobSize + spacing, startY_EQ + knobHeight + spacing, knobSize, knobHeight);
-    highFreqKnob->setBounds(startX_EQ + (knobSize + spacing) * 2, startY_EQ + knobHeight + spacing, knobSize, knobHeight);
+    // EQ
+    lowGainKnob->setBounds(startX, startY, knobSize, knobHeight);
+    lowFreqKnob->setBounds(startX + knobSize + spacing, startY, knobSize, knobHeight);
+    midGainKnob->setBounds(startX + (knobSize + spacing) * 2, startY, knobSize, knobHeight);
+    midFreqKnob->setBounds(startX, startY + knobHeight + spacing, knobSize, knobHeight);
+    highGainKnob->setBounds(startX + knobSize + spacing, startY + knobHeight + spacing, knobSize, knobHeight);
+    highFreqKnob->setBounds(startX + (knobSize + spacing) * 2, startY + knobHeight + spacing, knobSize, knobHeight);
 
-    int totalWidthImager = (knobSize * 3) + (spacing * 2);
-    int startX_Imager = (imagerPanel.getWidth() - totalWidthImager) / 2;
-    int startY_Imager = (imagerPanel.getHeight() - knobHeight) / 2;
-    lowWidthKnob->setBounds(startX_Imager, startY_Imager, knobSize, knobHeight);
-    midWidthKnob->setBounds(startX_Imager + knobSize + spacing, startY_Imager, knobSize, knobHeight);
-    highWidthKnob->setBounds(startX_Imager + (knobSize + spacing) * 2, startY_Imager, knobSize, knobHeight);
+    // Imager
+    lowWidthKnob->setBounds(startX, startY, knobSize, knobHeight);
+    midWidthKnob->setBounds(startX + knobSize + spacing, startY, knobSize, knobHeight);
+    highWidthKnob->setBounds(startX + (knobSize + spacing) * 2, startY, knobSize, knobHeight);
 
-    int totalWidthTape = (knobSize * 3) + (spacing * 2);
-    int startX_Tape = (tapePanel.getWidth() - totalWidthTape) / 2;
-    int startY_Tape = (tapePanel.getHeight() - knobHeight) / 2;
-    tapeDriveKnob->setBounds(startX_Tape, startY_Tape, knobSize, knobHeight);
-    warmthKnob->setBounds(startX_Tape + knobSize + spacing, startY_Tape, knobSize, knobHeight);
-    dryWetKnob->setBounds(startX_Tape + (knobSize + spacing) * 2, startY_Tape, knobSize, knobHeight);
+    // Tape
+    tapeDriveKnob->setBounds(startX, startY, knobSize, knobHeight);
+    warmthKnob->setBounds(startX + knobSize + spacing, startY, knobSize, knobHeight);
+    dryWetKnob->setBounds(startX + (knobSize + spacing) * 2, startY, knobSize, knobHeight);
 
+    // Comp (5 knobs)
     int totalWidthComp = (knobSize * 5) + (spacing * 4);
-    int startX_Comp = (compPanel.getWidth() - totalWidthComp) / 2;
-    int startY_Comp = (compPanel.getHeight() - knobHeight) / 2;
-    thresholdKnob->setBounds(startX_Comp, startY_Comp, knobSize, knobHeight);
-    ratioKnob->setBounds(startX_Comp + knobSize + spacing, startY_Comp, knobSize, knobHeight);
-    attackKnob->setBounds(startX_Comp + (knobSize + spacing) * 2, startY_Comp, knobSize, knobHeight);
-    releaseKnob->setBounds(startX_Comp + (knobSize + spacing) * 3, startY_Comp, knobSize, knobHeight);
-    makeupKnob->setBounds(startX_Comp + (knobSize + spacing) * 4, startY_Comp, knobSize, knobHeight);
+    int startX_Comp = (tabArea.getWidth() - totalWidthComp) / 2;
+    if (startX_Comp < 0) startX_Comp = 10;
+    
+    thresholdKnob->setBounds(startX_Comp, startY, knobSize, knobHeight);
+    ratioKnob->setBounds(startX_Comp + knobSize + spacing, startY, knobSize, knobHeight);
+    attackKnob->setBounds(startX_Comp + (knobSize + spacing) * 2, startY, knobSize, knobHeight);
+    releaseKnob->setBounds(startX_Comp + (knobSize + spacing) * 3, startY, knobSize, knobHeight);
+    makeupKnob->setBounds(startX_Comp + (knobSize + spacing) * 4, startY, knobSize, knobHeight);
 
+    // Limiter (2 knobs)
     int totalWidthLimiter = (knobSize * 2) + spacing;
-    int startX_Limiter = (limiterPanel.getWidth() - totalWidthLimiter) / 2;
-    int startY_Limiter = (limiterPanel.getHeight() - knobHeight) / 2;
-    inputGainKnob->setBounds(startX_Limiter, startY_Limiter, knobSize, knobHeight);
-    truePeakKnob->setBounds(startX_Limiter + knobSize + spacing, startY_Limiter, knobSize, knobHeight);
+    int startX_Limiter = (tabArea.getWidth() - totalWidthLimiter) / 2;
+    if (startX_Limiter < 0) startX_Limiter = 10;
+    
+    inputGainKnob->setBounds(startX_Limiter, startY, knobSize, knobHeight);
+    truePeakKnob->setBounds(startX_Limiter + knobSize + spacing, startY, knobSize, knobHeight);
 }
