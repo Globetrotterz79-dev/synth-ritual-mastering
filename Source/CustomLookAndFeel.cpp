@@ -6,14 +6,13 @@ CustomLookAndFeel::CustomLookAndFeel()
     bgPanel = juce::Colour(0xFF1E1E1E);
     textMain = juce::Colour(0xFFFFFFFF);
     textDim = juce::Colour(0xFF888888);
-    // FIX: Eliminado setDefaultSansSerifTypefaceName para evitar crash si la fuente no carga
 }
 
 void CustomLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
                                          float sliderPos, const float rotaryStartAngle,
                                          const float rotaryEndAngle, juce::Slider& slider)
 {
-    // FIX: Verificación de bounds válidos
+    // FIX CRÍTICO: Si el tamaño es 0 o negativo, no dibujamos nada para evitar crash en Windows.
     if (width <= 0 || height <= 0)
         return;
 
@@ -21,6 +20,11 @@ void CustomLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
     auto centre = juce::Point<float>(static_cast<float>(x) + static_cast<float>(width) * 0.5f,
                                      static_cast<float>(y) + static_cast<float>(height) * 0.5f);
     auto radiusToUse = radius - 4.0f;
+
+    // FIX EXTRA: Si el radio calculado es negativo, salimos.
+    if (radiusToUse <= 0.0f)
+        return;
+
     auto toAngle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
     auto lineW = 3.0f;
     auto arcRadius = radiusToUse - lineW * 0.5f;
@@ -48,7 +52,6 @@ void CustomLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& 
     
     auto bounds = button.getLocalBounds().toFloat().reduced(4.0f);
     
-    // FIX: Verificación de bounds válidos
     if (bounds.getWidth() <= 0 || bounds.getHeight() <= 0)
         return;
     
@@ -68,13 +71,11 @@ void CustomLookAndFeel::drawTabButton (juce::TabBarButton& button, juce::Graphic
     
     auto area = button.getBounds();
     
-    // FIX: Verificación de bounds válidos
     if (area.getWidth() <= 0 || area.getHeight() <= 0)
         return;
     
     auto isSelected = button.getToggleState();
     
-    // Color de fondo de la pestaña
     if (isSelected)
     {
         g.setColour(juce::Colour(0xFF2A2A2A));
@@ -85,12 +86,10 @@ void CustomLookAndFeel::drawTabButton (juce::TabBarButton& button, juce::Graphic
     }
     g.fillRect(area);
 
-    // Texto de la pestaña
     g.setColour(isSelected ? juce::Colours::white : juce::Colour(0xFF888888));
     g.setFont(juce::Font(juce::FontOptions(14.0f)));
     g.drawText(button.getButtonText(), area, juce::Justification::centred);
     
-    // Línea de color debajo de la pestaña activa
     if (isSelected)
     {
         g.setColour(juce::Colour(0xFF00D4FF));

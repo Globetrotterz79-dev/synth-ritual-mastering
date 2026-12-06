@@ -32,15 +32,12 @@ public:
         float widthL = juce::jlimit(0.0f, 1.0f, juce::jmap(levelL, -60.0f, 0.0f, 0.0f, 1.0f));
         float widthR = juce::jlimit(0.0f, 1.0f, juce::jmap(levelR, -60.0f, 0.0f, 0.0f, 1.0f));
         
-        // Fondo oscuro
         g.setColour(juce::Colour(0xFF111111));
         g.fillRect(bounds);
         
-        // Canal Izquierdo (Azul) - Mitad superior
         g.setColour(juce::Colour(0xFF00D4FF));
         g.fillRect(0.0f, 0.0f, bounds.getWidth() * widthL, bounds.getHeight() / 2.0f);
         
-        // Canal Derecho (Rosa) - Mitad inferior
         g.setColour(juce::Colour(0xFFFF006E));
         g.fillRect(0.0f, bounds.getHeight() / 2.0f, bounds.getWidth() * widthR, bounds.getHeight() / 2.0f);
     }
@@ -48,6 +45,7 @@ public:
 private:
     SynthRitualMasteringProcessor& proc;
 };
+
 class SynthRitualMasteringEditor : public juce::AudioProcessorEditor
 {
 public:
@@ -61,8 +59,11 @@ private:
     SynthRitualMasteringProcessor& processorRef;
     CustomLookAndFeel customLookAndFeel;
 
+    // FIX CRÍTICO: tabbedComp debe declararse ANTES que los paneles.
+    // C++ destruye en orden inverso. Si se destruye después, accede a memoria borrada y crashea.
     juce::TabbedComponent tabbedComp;
     juce::Component eqPanel, imagerPanel, tapePanel, compPanel, limiterPanel;
+    
     juce::Label headerLabel;
     juce::TextButton activeButton;
     LevelMeter levelMeter;
