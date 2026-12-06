@@ -6,7 +6,6 @@ Knob::Knob(juce::AudioProcessorValueTreeState& apvts, juce::String parameterID, 
     slider.setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
     slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF00D4FF));
     slider.setColour(juce::Slider::thumbColourId, juce::Colour(0xFFFFFFFF));
-    slider.addListener(this);
     addAndMakeVisible(slider);
 
     nameLabel.setText(labelText, juce::NotificationType::dontSendNotification);
@@ -20,8 +19,11 @@ Knob::Knob(juce::AudioProcessorValueTreeState& apvts, juce::String parameterID, 
     valueLabel.setFont(juce::Font(juce::FontOptions(11.0f)));
     addAndMakeVisible(valueLabel);
 
+    // El attachment configura el rango y el valor del slider automáticamente
     attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, parameterID, slider);
-    
+
+    // Escuchamos DESPUÉS de que el attachment haya fijado el valor inicial
+    slider.addListener(this);
     sliderValueChanged(&slider);
 }
 
@@ -33,17 +35,20 @@ Knob::~Knob()
 void Knob::resized()
 {
     auto bounds = getLocalBounds();
+    if (bounds.getWidth() < 40 || bounds.getHeight() < 40)
+        return;
+
     slider.setBounds(bounds.removeFromTop(bounds.getHeight() - 30));
     nameLabel.setBounds(bounds.removeFromTop(15));
     valueLabel.setBounds(bounds);
 }
 
-void Knob::sliderValueChanged(juce::Slider* slider)
+void Knob::sliderValueChanged(juce::Slider* s)
 {
-    valueLabel.setText(slider->getTextFromValue(slider->getValue()), juce::NotificationType::dontSendNotification);
+    valueLabel.setText(s->getTextFromValue(s->getValue()), juce::NotificationType::dontSendNotification);
 }
 
-void Knob::setColour(juce::Colour newColour)
+void Knob::setArcColour(juce::Colour newColour)
 {
     slider.setColour(juce::Slider::rotarySliderFillColourId, newColour);
 }

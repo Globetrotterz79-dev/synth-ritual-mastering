@@ -11,13 +11,13 @@ public:
     void resized() override;
     void sliderValueChanged(juce::Slider* slider) override;
 
-    // Método público para cambiar el color del arco
-    void setColour(juce::Colour newColour);
+    // RENOMBRADO: antes se llamaba setColour y chocaba con Component::setColour
+    void setArcColour(juce::Colour newColour);
 
 private:
     juce::Slider slider;
     juce::Label nameLabel;
     juce::Label valueLabel;
-    
+
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
 };
