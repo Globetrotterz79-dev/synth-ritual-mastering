@@ -29,30 +29,36 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFFFF006E), &limiterPanel, false);
     addAndMakeVisible(tabbedComp);
 
-    // KNOBS DE EQ (6 knobs en 2 filas de 3)
-    lowGainKnob = std::make_unique<Knob>(processorRef.parameters, "lowGain", "LOW GAIN");
-    lowGainKnob->setColour(juce::Colour(0xFF00D4FF));
-    addAndMakeVisible(*lowGainKnob);
+    // SLIDERS NATIVOS DE JUCE (sin clase Knob)
+    lowGainSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    lowGainSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 80, 20);
+    addAndMakeVisible(lowGainSlider);
+    lowGainAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.parameters, "lowGain", lowGainSlider);
 
-    lowFreqKnob = std::make_unique<Knob>(processorRef.parameters, "lowFreq", "LOW FREQ");
-    lowFreqKnob->setColour(juce::Colour(0xFF00D4FF));
-    addAndMakeVisible(*lowFreqKnob);
+    lowFreqSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    lowFreqSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 80, 20);
+    addAndMakeVisible(lowFreqSlider);
+    lowFreqAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.parameters, "lowFreq", lowFreqSlider);
 
-    midGainKnob = std::make_unique<Knob>(processorRef.parameters, "midGain", "MID GAIN");
-    midGainKnob->setColour(juce::Colour(0xFF00D4FF));
-    addAndMakeVisible(*midGainKnob);
+    midGainSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    midGainSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 80, 20);
+    addAndMakeVisible(midGainSlider);
+    midGainAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.parameters, "midGain", midGainSlider);
 
-    midFreqKnob = std::make_unique<Knob>(processorRef.parameters, "midFreq", "MID FREQ");
-    midFreqKnob->setColour(juce::Colour(0xFF00D4FF));
-    addAndMakeVisible(*midFreqKnob);
+    midFreqSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    midFreqSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 80, 20);
+    addAndMakeVisible(midFreqSlider);
+    midFreqAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.parameters, "midFreq", midFreqSlider);
 
-    highGainKnob = std::make_unique<Knob>(processorRef.parameters, "highGain", "HIGH GAIN");
-    highGainKnob->setColour(juce::Colour(0xFF00D4FF));
-    addAndMakeVisible(*highGainKnob);
+    highGainSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    highGainSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 80, 20);
+    addAndMakeVisible(highGainSlider);
+    highGainAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.parameters, "highGain", highGainSlider);
 
-    highFreqKnob = std::make_unique<Knob>(processorRef.parameters, "highFreq", "HIGH FREQ");
-    highFreqKnob->setColour(juce::Colour(0xFF00D4FF));
-    addAndMakeVisible(*highFreqKnob);
+    highFreqSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    highFreqSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 80, 20);
+    addAndMakeVisible(highFreqSlider);
+    highFreqAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.parameters, "highFreq", highFreqSlider);
 
     addAndMakeVisible(levelMeter);
 }
@@ -83,18 +89,18 @@ void SynthRitualMasteringEditor::resized()
     activeButton.setBounds(headerArea.removeFromRight(100).reduced(10));
     tabbedComp.setBounds(bounds);
 
-    // POSICIONAR LOS 6 KNOBS DE EQ (2 filas x 3 columnas)
-    int knobSize = 100;
+    // POSICIONAR LOS 6 SLIDERS NATIVOS (2 filas x 3 columnas)
+    int sliderSize = 100;
     int spacing = 30;
     int startX = 50;
     int startY = 80;
 
-    lowGainKnob->setBounds(startX, startY, knobSize, knobSize + 40);
-    lowFreqKnob->setBounds(startX + knobSize + spacing, startY, knobSize, knobSize + 40);
-    midGainKnob->setBounds(startX + (knobSize + spacing) * 2, startY, knobSize, knobSize + 40);
-    midFreqKnob->setBounds(startX, startY + knobSize + 50, knobSize, knobSize + 40);
-    highGainKnob->setBounds(startX + knobSize + spacing, startY + knobSize + 50, knobSize, knobSize + 40);
-    highFreqKnob->setBounds(startX + (knobSize + spacing) * 2, startY + knobSize + 50, knobSize, knobSize + 40);
+    lowGainSlider.setBounds(startX, startY, sliderSize, sliderSize + 20);
+    lowFreqSlider.setBounds(startX + sliderSize + spacing, startY, sliderSize, sliderSize + 20);
+    midGainSlider.setBounds(startX + (sliderSize + spacing) * 2, startY, sliderSize, sliderSize + 20);
+    midFreqSlider.setBounds(startX, startY + sliderSize + 30, sliderSize, sliderSize + 20);
+    highGainSlider.setBounds(startX + sliderSize + spacing, startY + sliderSize + 30, sliderSize, sliderSize + 20);
+    highFreqSlider.setBounds(startX + (sliderSize + spacing) * 2, startY + sliderSize + 30, sliderSize, sliderSize + 20);
 
     // LEVEL METER EN EL FOOTER
     auto footerArea = getLocalBounds().removeFromBottom(30);

@@ -79,5 +79,12 @@ private:
     std::unique_ptr<Knob> thresholdKnob, ratioKnob, attackKnob, releaseKnob, makeupKnob;
     std::unique_ptr<Knob> inputGainKnob, truePeakKnob;
 
+    // ===== NUEVO: Sliders nativos de JUCE para prueba de aislamiento =====
+    juce::Slider lowGainSlider, lowFreqSlider, midGainSlider, midFreqSlider, highGainSlider, highFreqSlider;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> lowGainAttachment, lowFreqAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> midGainAttachment, midFreqAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> highGainAttachment, highFreqAttachment;
+    // =====================================================================
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynthRitualMasteringEditor)
 };
