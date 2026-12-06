@@ -25,7 +25,8 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     addAndMakeVisible(activeButton);
     activeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "active", activeButton);
 
-    // PESTAÑAS
+    // PESTAÑAS - Fondo negro para todas
+    tabbedComp.setColour(juce::TabbedComponent::backgroundColourId, juce::Colour(0xFF0a0a0a));
     tabbedComp.addTab("EQ Multiband", juce::Colour(0xFF00D4FF), &eqPanel, false);
     tabbedComp.addTab("Stereo Imager", juce::Colour(0xFF9D4EDD), &imagerPanel, false);
     tabbedComp.addTab("Tape Saturation", juce::Colour(0xFFFF9F1C), &tapePanel, false);
@@ -119,10 +120,10 @@ void SynthRitualMasteringEditor::resized()
     // Pestañas ocupan el resto menos el footer
     tabbedComp.setBounds(bounds);
 
-    // Posicionamiento de knobs (tamaño 70x70, spacing 20)
-    int knobSize = 70;
-    int spacing = 20;
-    int valueBoxHeight = 20;
+    // Posicionamiento de knobs (tamaño 80x80, spacing 30)
+    int knobSize = 80;
+    int spacing = 30;
+    int valueBoxHeight = 22;
     
     // Helper para posicionar knob + label + value
     auto positionKnob = [knobSize, spacing, valueBoxHeight](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel,
@@ -130,12 +131,12 @@ void SynthRitualMasteringEditor::resized()
     {
         slider.setBounds(x, y, knobSize, knobSize);
         nameLabel.setBounds(x, y + knobSize + 5, knobSize, 15);
-        valueLabel.setBounds(x + 10, y + knobSize + 20, knobSize - 20, valueBoxHeight);
+        valueLabel.setBounds(x + 10, y + knobSize + 22, knobSize - 20, valueBoxHeight);
     };
 
-    // EQ (6 knobs en fila)
-    int eqStartX = 50;
-    int eqStartY = 80;
+    // EQ (6 knobs en fila, bien espaciados)
+    int eqStartX = 60;
+    int eqStartY = 100;
     positionKnob(lowGainSlider, lowGainLabel, lowGainValue, eqStartX, eqStartY);
     positionKnob(lowFreqSlider, lowFreqLabel, lowFreqValue, eqStartX + (knobSize + spacing), eqStartY);
     positionKnob(midGainSlider, midGainLabel, midGainValue, eqStartX + (knobSize + spacing) * 2, eqStartY);
@@ -143,32 +144,32 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(highGainSlider, highGainLabel, highGainValue, eqStartX + (knobSize + spacing) * 4, eqStartY);
     positionKnob(highFreqSlider, highFreqLabel, highFreqValue, eqStartX + (knobSize + spacing) * 5, eqStartY);
 
-    // Imager (3 knobs)
-    int imgStartX = 150;
-    int imgStartY = 80;
+    // Imager (3 knobs centrados)
+    int imgStartX = 200;
+    int imgStartY = 100;
     positionKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, imgStartX, imgStartY);
     positionKnob(midWidthSlider, midWidthLabel, midWidthValue, imgStartX + (knobSize + spacing) * 2, imgStartY);
     positionKnob(highWidthSlider, highWidthLabel, highWidthValue, imgStartX + (knobSize + spacing) * 4, imgStartY);
 
-    // Tape (3 knobs)
-    int tapeStartX = 150;
-    int tapeStartY = 80;
+    // Tape (3 knobs centrados)
+    int tapeStartX = 200;
+    int tapeStartY = 100;
     positionKnob(tapeDriveSlider, tapeDriveLabel, tapeDriveValue, tapeStartX, tapeStartY);
     positionKnob(warmthSlider, warmthLabel, warmthValue, tapeStartX + (knobSize + spacing) * 2, tapeStartY);
     positionKnob(dryWetSlider, dryWetLabel, dryWetValue, tapeStartX + (knobSize + spacing) * 4, tapeStartY);
 
     // Compressor (5 knobs)
-    int compStartX = 80;
-    int compStartY = 80;
+    int compStartX = 100;
+    int compStartY = 100;
     positionKnob(thresholdSlider, thresholdLabel, thresholdValue, compStartX, compStartY);
     positionKnob(ratioSlider, ratioLabel, ratioValue, compStartX + (knobSize + spacing), compStartY);
     positionKnob(attackSlider, attackLabel, attackValue, compStartX + (knobSize + spacing) * 2, compStartY);
     positionKnob(releaseSlider, releaseLabel, releaseValue, compStartX + (knobSize + spacing) * 3, compStartY);
     positionKnob(makeupSlider, makeupLabel, makeupValue, compStartX + (knobSize + spacing) * 4, compStartY);
 
-    // Limiter (2 knobs)
-    int limStartX = 250;
-    int limStartY = 80;
+    // Limiter (2 knobs centrados)
+    int limStartX = 300;
+    int limStartY = 100;
     positionKnob(inputGainSlider, inputGainLabel, inputGainValue, limStartX, limStartY);
     positionKnob(truePeakSlider, truePeakLabel, truePeakValue, limStartX + (knobSize + spacing) * 2, limStartY);
 

@@ -2,8 +2,8 @@
 
 CustomLookAndFeel::CustomLookAndFeel()
 {
-    bgDark = juce::Colour(0xFF121212);
-    bgPanel = juce::Colour(0xFF1E1E1E);
+    bgDark = juce::Colour(0xFF0a0a0a);
+    bgPanel = juce::Colour(0xFF1a1a1a);
     textMain = juce::Colour(0xFFFFFFFF);
     textDim = juce::Colour(0xFF888888);
 }
@@ -12,7 +12,6 @@ void CustomLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
                                          float sliderPos, const float rotaryStartAngle,
                                          const float rotaryEndAngle, juce::Slider& slider)
 {
-    // FIX CRÍTICO: Si el tamaño es 0 o negativo, no dibujamos nada para evitar crash en Windows.
     if (width <= 0 || height <= 0)
         return;
 
@@ -20,28 +19,32 @@ void CustomLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
     auto centre = juce::Point<float>(static_cast<float>(x) + static_cast<float>(width) * 0.5f,
                                      static_cast<float>(y) + static_cast<float>(height) * 0.5f);
     auto radiusToUse = radius - 4.0f;
-
-    // FIX EXTRA: Si el radio calculado es negativo, salimos.
+    
     if (radiusToUse <= 0.0f)
         return;
-
+    
     auto toAngle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
     auto lineW = 3.0f;
     auto arcRadius = radiusToUse - lineW * 0.5f;
 
+    // Arco de fondo (gris oscuro)
     juce::Path backgroundArc;
     backgroundArc.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
     g.setColour(juce::Colour(0xFF333333));
     g.strokePath(backgroundArc, juce::PathStrokeType(lineW, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
+    // Arco de valor (color del slider)
     juce::Path valueArc;
     valueArc.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, rotaryStartAngle, toAngle, true);
     g.setColour(slider.findColour(juce::Slider::rotarySliderFillColourId));
     g.strokePath(valueArc, juce::PathStrokeType(lineW, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-    auto dotRadius = radiusToUse * 0.15f;
-    g.setColour(slider.findColour(juce::Slider::thumbColourId));
+    // Perilla central (círculo oscuro)
+    auto dotRadius = radiusToUse * 0.25f;
+    g.setColour(juce::Colour(0xFF1a1a1a));
     g.fillEllipse(centre.x - dotRadius, centre.y - dotRadius, dotRadius * 2.0f, dotRadius * 2.0f);
+    g.setColour(juce::Colour(0xFF333333));
+    g.drawEllipse(centre.x - dotRadius, centre.y - dotRadius, dotRadius * 2.0f, dotRadius * 2.0f, 1.5f);
 }
 
 void CustomLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
@@ -55,11 +58,11 @@ void CustomLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& 
     if (bounds.getWidth() <= 0 || bounds.getHeight() <= 0)
         return;
     
-    auto cornerSize = 4.0f;
-    g.setColour(button.getToggleState() ? juce::Colour(0xFF00D4FF) : juce::Colour(0xFF333333));
+    auto cornerSize = 6.0f;
+    g.setColour(button.getToggleState() ? juce::Colour(0xFF00FF88) : juce::Colour(0xFF333333));
     g.fillRoundedRectangle(bounds, cornerSize);
     g.setColour(juce::Colours::white);
-    g.setFont(juce::Font(juce::FontOptions(12.0f)));
+    g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
     g.drawText(button.getButtonText(), bounds.toNearestInt(), juce::Justification::centred);
 }
 
@@ -76,20 +79,16 @@ void CustomLookAndFeel::drawTabButton (juce::TabBarButton& button, juce::Graphic
     
     auto isSelected = button.getToggleState();
     
-    if (isSelected)
-    {
-        g.setColour(juce::Colour(0xFF2A2A2A));
-    }
-    else
-    {
-        g.setColour(juce::Colour(0xFF1E1E1E));
-    }
+    // Fondo de la pestaña
+    g.setColour(isSelected ? juce::Colour(0xFF1a1a1a) : juce::Colour(0xFF0a0a0a));
     g.fillRect(area);
 
+    // Texto de la pestaña
     g.setColour(isSelected ? juce::Colours::white : juce::Colour(0xFF888888));
-    g.setFont(juce::Font(juce::FontOptions(14.0f)));
+    g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
     g.drawText(button.getButtonText(), area, juce::Justification::centred);
     
+    // Línea de color debajo de la pestaña activa
     if (isSelected)
     {
         g.setColour(juce::Colour(0xFF00D4FF));
@@ -97,3 +96,4 @@ void CustomLookAndFeel::drawTabButton (juce::TabBarButton& button, juce::Graphic
         g.fillRect(bottomArea);
     }
 }
+
