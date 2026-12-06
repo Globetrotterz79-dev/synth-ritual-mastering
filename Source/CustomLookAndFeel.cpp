@@ -96,4 +96,3 @@ void CustomLookAndFeel::drawTabButton (juce::TabBarButton& button, juce::Graphic
         g.fillRect(bottomArea);
     }
 }
-
