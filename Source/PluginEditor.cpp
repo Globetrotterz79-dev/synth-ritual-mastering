@@ -21,13 +21,38 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
 
     activeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "active", activeButton);
 
-    // AÑADIR LAS PESTAÑAS (sin contenido aún)
+    // PESTAÑAS
     tabbedComp.addTab("EQ Multiband", juce::Colour(0xFF00D4FF), &eqPanel, false);
     tabbedComp.addTab("Stereo Imager", juce::Colour(0xFF9D4EDD), &imagerPanel, false);
     tabbedComp.addTab("Tape Saturation", juce::Colour(0xFFFF9F1C), &tapePanel, false);
     tabbedComp.addTab("Bus Compressor", juce::Colour(0xFF2EC4B6), &compPanel, false);
     tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFFFF006E), &limiterPanel, false);
     addAndMakeVisible(tabbedComp);
+
+    // KNOBS DE EQ (6 knobs en 2 filas de 3)
+    lowGainKnob = std::make_unique<Knob>(processorRef.parameters, "lowGain", "LOW GAIN");
+    lowGainKnob->setColour(juce::Colour(0xFF00D4FF));
+    addAndMakeVisible(*lowGainKnob);
+
+    lowFreqKnob = std::make_unique<Knob>(processorRef.parameters, "lowFreq", "LOW FREQ");
+    lowFreqKnob->setColour(juce::Colour(0xFF00D4FF));
+    addAndMakeVisible(*lowFreqKnob);
+
+    midGainKnob = std::make_unique<Knob>(processorRef.parameters, "midGain", "MID GAIN");
+    midGainKnob->setColour(juce::Colour(0xFF00D4FF));
+    addAndMakeVisible(*midGainKnob);
+
+    midFreqKnob = std::make_unique<Knob>(processorRef.parameters, "midFreq", "MID FREQ");
+    midFreqKnob->setColour(juce::Colour(0xFF00D4FF));
+    addAndMakeVisible(*midFreqKnob);
+
+    highGainKnob = std::make_unique<Knob>(processorRef.parameters, "highGain", "HIGH GAIN");
+    highGainKnob->setColour(juce::Colour(0xFF00D4FF));
+    addAndMakeVisible(*highGainKnob);
+
+    highFreqKnob = std::make_unique<Knob>(processorRef.parameters, "highFreq", "HIGH FREQ");
+    highFreqKnob->setColour(juce::Colour(0xFF00D4FF));
+    addAndMakeVisible(*highFreqKnob);
 
     addAndMakeVisible(levelMeter);
 }
@@ -58,6 +83,20 @@ void SynthRitualMasteringEditor::resized()
     activeButton.setBounds(headerArea.removeFromRight(100).reduced(10));
     tabbedComp.setBounds(bounds);
 
+    // POSICIONAR LOS 6 KNOBS DE EQ (2 filas x 3 columnas)
+    int knobSize = 100;
+    int spacing = 30;
+    int startX = 50;
+    int startY = 80;
+
+    lowGainKnob->setBounds(startX, startY, knobSize, knobSize + 40);
+    lowFreqKnob->setBounds(startX + knobSize + spacing, startY, knobSize, knobSize + 40);
+    midGainKnob->setBounds(startX + (knobSize + spacing) * 2, startY, knobSize, knobSize + 40);
+    midFreqKnob->setBounds(startX, startY + knobSize + 50, knobSize, knobSize + 40);
+    highGainKnob->setBounds(startX + knobSize + spacing, startY + knobSize + 50, knobSize, knobSize + 40);
+    highFreqKnob->setBounds(startX + (knobSize + spacing) * 2, startY + knobSize + 50, knobSize, knobSize + 40);
+
+    // LEVEL METER EN EL FOOTER
     auto footerArea = getLocalBounds().removeFromBottom(30);
     if (footerArea.getWidth() > 310 && footerArea.getHeight() > 10)
     {
