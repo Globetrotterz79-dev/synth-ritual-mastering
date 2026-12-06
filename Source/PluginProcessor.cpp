@@ -113,6 +113,8 @@ void SynthRitualMasteringProcessor::releaseResources() {}
 void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
     (void)midiMessages;
+    
+    // FIX: Verificación de seguridad para evitar crash si los parámetros no están inicializados
     if (activeParam == nullptr)
         return;
     
@@ -125,12 +127,13 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear(i, 0, buffer.getNumSamples());
 
-    float lowGain = lowGainParam->load();
-    float lowFreq = lowFreqParam->load();
-    float midGain = midGainParam->load();
-    float midFreq = midFreqParam->load();
-    float highGain = highGainParam->load();
-    float highFreq = highFreqParam->load();
+    // FIX: Verificación de nullptr antes de usar cada parámetro
+    float lowGain = lowGainParam != nullptr ? lowGainParam->load() : 0.0f;
+    float lowFreq = lowFreqParam != nullptr ? lowFreqParam->load() : 100.0f;
+    float midGain = midGainParam != nullptr ? midGainParam->load() : 0.0f;
+    float midFreq = midFreqParam != nullptr ? midFreqParam->load() : 1152.0f;
+    float highGain = highGainParam != nullptr ? highGainParam->load() : 0.0f;
+    float highFreq = highFreqParam != nullptr ? highFreqParam->load() : 7044.0f;
 
     if (std::abs(lowGain - prevLowGain) > epsilon || std::abs(lowFreq - prevLowFreq) > epsilon)
     {
@@ -152,12 +155,12 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     }
 
     auto& comp = processorChain.template get<3>();
-    comp.setThreshold(thresholdParam->load());
-    comp.setRatio(ratioParam->load());
-    comp.setAttack(attackParam->load() / 1000.0f);
-    comp.setRelease(releaseParam->load() / 1000.0f);
+    comp.setThreshold(thresholdParam != nullptr ? thresholdParam->load() : -18.0f);
+    comp.setRatio(ratioParam != nullptr ? ratioParam->load() : 4.0f);
+    comp.setAttack((attackParam != nullptr ? attackParam->load() : 30.0f) / 1000.0f);
+    comp.setRelease((releaseParam != nullptr ? releaseParam->load() : 250.0f) / 1000.0f);
 
-    float warmth = warmthParam->load();
+    float warmth = warmthParam != nullptr ? warmthParam->load() : 40.0f;
     if (std::abs(warmth - prevWarmth) > epsilon)
     {
         float cutoff = 20000.0f - (warmth / 100.0f) * 18000.0f;
@@ -165,16 +168,16 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         prevWarmth = warmth;
     }
 
-    float makeupGain = makeupParam->load();
-    float inputGain = inputGainParam->load();
+    float makeupGain = makeupParam != nullptr ? makeupParam->load() : 3.0f;
+    float inputGain = inputGainParam != nullptr ? inputGainParam->load() : 4.0f;
     processorChain.template get<7>().setGainDecibels(makeupGain + inputGain);
-    processorChain.template get<8>().setThreshold(truePeakParam->load());
+    processorChain.template get<8>().setThreshold(truePeakParam != nullptr ? truePeakParam->load() : -0.3f);
 
     juce::dsp::AudioBlock<float> block(buffer);
     juce::dsp::ProcessContextReplacing<float> context(block);
     processorChain.process(context);
 
-    // NUEVO: Calcular el nivel de pico (Peak) en dB para los medidores
+    // Calcular el nivel de pico (Peak) en dB para los medidores
     float maxL = 0.0f, maxR = 0.0f;
     for (int i = 0; i < buffer.getNumSamples(); ++i)
     {
