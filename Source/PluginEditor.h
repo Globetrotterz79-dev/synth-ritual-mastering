@@ -12,15 +12,8 @@ public:
         startTimerHz(30);
     }
     
-    ~LevelMeter() override
-    {
-        stopTimer();
-    }
-    
-    void timerCallback() override 
-    { 
-        repaint(); 
-    }
+    ~LevelMeter() override { stopTimer(); }
+    void timerCallback() override { repaint(); }
     
     void paint(juce::Graphics& g) override
     {
@@ -67,9 +60,30 @@ private:
 
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> activeAttachment;
 
-    // Sliders nativos y etiquetas para la pestaña EQ
+    // EQ (6 sliders + 6 labels de valor)
     juce::Slider lowGainSlider, lowFreqSlider, midGainSlider, midFreqSlider, highGainSlider, highFreqSlider;
     juce::Label lowGainLabel, lowFreqLabel, midGainLabel, midFreqLabel, highGainLabel, highFreqLabel;
+    juce::Label lowGainValue, lowFreqValue, midGainValue, midFreqValue, highGainValue, highFreqValue;
+
+    // Imager (3 sliders + 3 labels)
+    juce::Slider lowWidthSlider, midWidthSlider, highWidthSlider;
+    juce::Label lowWidthLabel, midWidthLabel, highWidthLabel;
+    juce::Label lowWidthValue, midWidthValue, highWidthValue;
+
+    // Tape (3 sliders + 3 labels)
+    juce::Slider tapeDriveSlider, warmthSlider, dryWetSlider;
+    juce::Label tapeDriveLabel, warmthLabel, dryWetLabel;
+    juce::Label tapeDriveValue, warmthValue, dryWetValue;
+
+    // Compressor (5 sliders + 5 labels)
+    juce::Slider thresholdSlider, ratioSlider, attackSlider, releaseSlider, makeupSlider;
+    juce::Label thresholdLabel, ratioLabel, attackLabel, releaseLabel, makeupLabel;
+    juce::Label thresholdValue, ratioValue, attackValue, releaseValue, makeupValue;
+
+    // Limiter (2 sliders + 2 labels)
+    juce::Slider inputGainSlider, truePeakSlider;
+    juce::Label inputGainLabel, truePeakLabel;
+    juce::Label inputGainValue, truePeakValue;
     
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> attachments;
 

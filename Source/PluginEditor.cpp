@@ -7,19 +7,25 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
       levelMeter(p)
 {
     setLookAndFeel(&customLookAndFeel);
-    setSize (800, 500);
+    setSize (1000, 600);
     setResizable (true, true);
 
-    headerLabel.setText("SYNTH RITUAL - MASTERING SUITE", juce::NotificationType::dontSendNotification);
-    headerLabel.setJustificationType(juce::Justification::centred);
-    headerLabel.setFont(juce::Font(juce::FontOptions(20.0f, juce::Font::bold)));
+    // HEADER
+    headerLabel.setText("SYNTH RITUAL • MASTERING SUITE", juce::NotificationType::dontSendNotification);
+    headerLabel.setJustificationType(juce::Justification::centredLeft);
+    headerLabel.setFont(juce::Font(juce::FontOptions(16.0f, juce::Font::bold)));
     headerLabel.setColour(juce::Label::textColourId, juce::Colour(0xFFFFFFFF));
     addAndMakeVisible(headerLabel);
 
     activeButton.setButtonText("ACTIVE");
+    activeButton.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF00FF88));
+    activeButton.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
+    activeButton.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF1a1a1a));
+    activeButton.setColour(juce::TextButton::buttonOffColourId, juce::Colour(0xFF1a1a1a));
     addAndMakeVisible(activeButton);
     activeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "active", activeButton);
 
+    // PESTAÑAS
     tabbedComp.addTab("EQ Multiband", juce::Colour(0xFF00D4FF), &eqPanel, false);
     tabbedComp.addTab("Stereo Imager", juce::Colour(0xFF9D4EDD), &imagerPanel, false);
     tabbedComp.addTab("Tape Saturation", juce::Colour(0xFFFF9F1C), &tapePanel, false);
@@ -27,29 +33,56 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFFFF006E), &limiterPanel, false);
     addAndMakeVisible(tabbedComp);
 
-    // Función auxiliar para crear sliders con sus etiquetas automáticamente
-    auto setupSlider = [this](juce::Slider& slider, juce::Label& label, const juce::String& paramName, const juce::String& labelText)
+    // Función auxiliar para crear knobs con label y value box
+    auto createKnob = [this](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel, 
+                             const juce::String& paramName, const juce::String& labelText)
     {
-        slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-        slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 80, 20);
+        slider.setSliderStyle(juce::Slider::Rotary);
+        slider.setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
         addAndMakeVisible(slider);
         
-        label.setText(labelText, juce::NotificationType::dontSendNotification);
-        label.setJustificationType(juce::Justification::centred);
-        label.setColour(juce::Label::textColourId, juce::Colour(0xFF888888));
-        label.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
-        addAndMakeVisible(label);
+        nameLabel.setText(labelText, juce::NotificationType::dontSendNotification);
+        nameLabel.setJustificationType(juce::Justification::centred);
+        nameLabel.setColour(juce::Label::textColourId, juce::Colour(0xFF888888));
+        nameLabel.setFont(juce::Font(juce::FontOptions(9.0f, juce::Font::bold)));
+        addAndMakeVisible(nameLabel);
+        
+        valueLabel.setJustificationType(juce::Justification::centred);
+        valueLabel.setColour(juce::Label::textColourId, juce::Colour(0xFFFFFFFF));
+        valueLabel.setFont(juce::Font(juce::FontOptions(10.0f)));
+        addAndMakeVisible(valueLabel);
         
         attachments.push_back(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.parameters, paramName, slider));
     };
 
-    // Creamos los 6 controles de la pestaña EQ
-    setupSlider(lowGainSlider, lowGainLabel, "lowGain", "LOW GAIN");
-    setupSlider(lowFreqSlider, lowFreqLabel, "lowFreq", "LOW FREQ");
-    setupSlider(midGainSlider, midGainLabel, "midGain", "MID GAIN");
-    setupSlider(midFreqSlider, midFreqLabel, "midFreq", "MID FREQ");
-    setupSlider(highGainSlider, highGainLabel, "highGain", "HIGH GAIN");
-    setupSlider(highFreqSlider, highFreqLabel, "highFreq", "HIGH FREQ");
+    // EQ
+    createKnob(lowGainSlider, lowGainLabel, lowGainValue, "lowGain", "LOW GAIN");
+    createKnob(lowFreqSlider, lowFreqLabel, lowFreqValue, "lowFreq", "LOW FREQ");
+    createKnob(midGainSlider, midGainLabel, midGainValue, "midGain", "MID GAIN");
+    createKnob(midFreqSlider, midFreqLabel, midFreqValue, "midFreq", "MID FREQ");
+    createKnob(highGainSlider, highGainLabel, highGainValue, "highGain", "HIGH GAIN");
+    createKnob(highFreqSlider, highFreqLabel, highFreqValue, "highFreq", "HIGH FREQ");
+
+    // Imager
+    createKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, "lowWidth", "LOW WIDTH");
+    createKnob(midWidthSlider, midWidthLabel, midWidthValue, "midWidth", "MID WIDTH");
+    createKnob(highWidthSlider, highWidthLabel, highWidthValue, "highWidth", "HIGH WIDTH");
+
+    // Tape
+    createKnob(tapeDriveSlider, tapeDriveLabel, tapeDriveValue, "tapeDrive", "TAPE DRIVE");
+    createKnob(warmthSlider, warmthLabel, warmthValue, "warmth", "WARMTH");
+    createKnob(dryWetSlider, dryWetLabel, dryWetValue, "dryWet", "DRY/WET");
+
+    // Compressor
+    createKnob(thresholdSlider, thresholdLabel, thresholdValue, "threshold", "THRESHOLD");
+    createKnob(ratioSlider, ratioLabel, ratioValue, "ratio", "RATIO");
+    createKnob(attackSlider, attackLabel, attackValue, "attack", "ATTACK");
+    createKnob(releaseSlider, releaseLabel, releaseValue, "release", "RELEASE");
+    createKnob(makeupSlider, makeupLabel, makeupValue, "makeup", "MAKEUP GAIN");
+
+    // Limiter
+    createKnob(inputGainSlider, inputGainLabel, inputGainValue, "inputGain", "INPUT GAIN");
+    createKnob(truePeakSlider, truePeakLabel, truePeakValue, "truePeak", "TRUE PEAK");
 
     addAndMakeVisible(levelMeter);
 }
@@ -61,46 +94,85 @@ SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
 
 void SynthRitualMasteringEditor::paint (juce::Graphics& g)
 {
-    g.fillAll(juce::Colour(0xFF121212));
+    // Fondo negro muy oscuro
+    g.fillAll(juce::Colour(0xFF0a0a0a));
+    
+    // Footer
     auto footerArea = getLocalBounds().removeFromBottom(30);
-    g.setColour(juce::Colour(0xFF1E1E1E));
+    g.setColour(juce::Colour(0xFF1a1a1a));
     g.fillRect(footerArea);
     g.setColour(juce::Colour(0xFF888888));
     g.setFont(juce::Font(juce::FontOptions(10.0f)));
-    g.drawText("SYNTH RITUAL VST3 / AU Mastering Chain", footerArea.removeFromLeft(200), juce::Justification::centredLeft);
-    g.drawText("DSP Engine 64-bit / Ready", footerArea, juce::Justification::centredRight);
+    g.drawText("● DSP Engine 64-bit / Ready", footerArea.removeFromLeft(200), juce::Justification::centredLeft);
+    g.drawText("SYNTH RITUAL • VST3 / AU Mastering Chain", footerArea, juce::Justification::centredRight);
 }
 
 void SynthRitualMasteringEditor::resized()
 {
     auto bounds = getLocalBounds();
-    auto headerArea = bounds.removeFromTop(60);
-    headerLabel.setBounds(headerArea.removeFromTop(35));
-    activeButton.setBounds(headerArea.removeFromRight(100).reduced(10));
+    
+    // Header (50px de alto)
+    auto headerArea = bounds.removeFromTop(50);
+    headerLabel.setBounds(headerArea.removeFromLeft(400).reduced(10, 0));
+    activeButton.setBounds(headerArea.removeFromRight(120).reduced(10, 10));
+    
+    // Pestañas ocupan el resto menos el footer
     tabbedComp.setBounds(bounds);
 
-    int sliderSize = 100, spacing = 30, startX = 50, startY = 80;
+    // Posicionamiento de knobs (tamaño 70x70, spacing 20)
+    int knobSize = 70;
+    int spacing = 20;
+    int valueBoxHeight = 20;
     
-    // Fila 1
-    lowGainSlider.setBounds(startX, startY, sliderSize, sliderSize);
-    lowGainLabel.setBounds(startX, startY + sliderSize, sliderSize, 20);
-    
-    lowFreqSlider.setBounds(startX + sliderSize + spacing, startY, sliderSize, sliderSize);
-    lowFreqLabel.setBounds(startX + sliderSize + spacing, startY + sliderSize, sliderSize, 20);
-    
-    midGainSlider.setBounds(startX + (sliderSize + spacing) * 2, startY, sliderSize, sliderSize);
-    midGainLabel.setBounds(startX + (sliderSize + spacing) * 2, startY + sliderSize, sliderSize, 20);
-    
-    // Fila 2
-    midFreqSlider.setBounds(startX, startY + sliderSize + 30, sliderSize, sliderSize);
-    midFreqLabel.setBounds(startX, startY + sliderSize + 30 + sliderSize, sliderSize, 20);
-    
-    highGainSlider.setBounds(startX + sliderSize + spacing, startY + sliderSize + 30, sliderSize, sliderSize);
-    highGainLabel.setBounds(startX + sliderSize + spacing, startY + sliderSize + 30 + sliderSize, sliderSize, 20);
-    
-    highFreqSlider.setBounds(startX + (sliderSize + spacing) * 2, startY + sliderSize + 30, sliderSize, sliderSize);
-    highFreqLabel.setBounds(startX + (sliderSize + spacing) * 2, startY + sliderSize + 30 + sliderSize, sliderSize, 20);
+    // Helper para posicionar knob + label + value
+    auto positionKnob = [knobSize, spacing, valueBoxHeight](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel,
+                                                            int x, int y)
+    {
+        slider.setBounds(x, y, knobSize, knobSize);
+        nameLabel.setBounds(x, y + knobSize + 5, knobSize, 15);
+        valueLabel.setBounds(x + 10, y + knobSize + 20, knobSize - 20, valueBoxHeight);
+    };
 
+    // EQ (6 knobs en fila)
+    int eqStartX = 50;
+    int eqStartY = 80;
+    positionKnob(lowGainSlider, lowGainLabel, lowGainValue, eqStartX, eqStartY);
+    positionKnob(lowFreqSlider, lowFreqLabel, lowFreqValue, eqStartX + (knobSize + spacing), eqStartY);
+    positionKnob(midGainSlider, midGainLabel, midGainValue, eqStartX + (knobSize + spacing) * 2, eqStartY);
+    positionKnob(midFreqSlider, midFreqLabel, midFreqValue, eqStartX + (knobSize + spacing) * 3, eqStartY);
+    positionKnob(highGainSlider, highGainLabel, highGainValue, eqStartX + (knobSize + spacing) * 4, eqStartY);
+    positionKnob(highFreqSlider, highFreqLabel, highFreqValue, eqStartX + (knobSize + spacing) * 5, eqStartY);
+
+    // Imager (3 knobs)
+    int imgStartX = 150;
+    int imgStartY = 80;
+    positionKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, imgStartX, imgStartY);
+    positionKnob(midWidthSlider, midWidthLabel, midWidthValue, imgStartX + (knobSize + spacing) * 2, imgStartY);
+    positionKnob(highWidthSlider, highWidthLabel, highWidthValue, imgStartX + (knobSize + spacing) * 4, imgStartY);
+
+    // Tape (3 knobs)
+    int tapeStartX = 150;
+    int tapeStartY = 80;
+    positionKnob(tapeDriveSlider, tapeDriveLabel, tapeDriveValue, tapeStartX, tapeStartY);
+    positionKnob(warmthSlider, warmthLabel, warmthValue, tapeStartX + (knobSize + spacing) * 2, tapeStartY);
+    positionKnob(dryWetSlider, dryWetLabel, dryWetValue, tapeStartX + (knobSize + spacing) * 4, tapeStartY);
+
+    // Compressor (5 knobs)
+    int compStartX = 80;
+    int compStartY = 80;
+    positionKnob(thresholdSlider, thresholdLabel, thresholdValue, compStartX, compStartY);
+    positionKnob(ratioSlider, ratioLabel, ratioValue, compStartX + (knobSize + spacing), compStartY);
+    positionKnob(attackSlider, attackLabel, attackValue, compStartX + (knobSize + spacing) * 2, compStartY);
+    positionKnob(releaseSlider, releaseLabel, releaseValue, compStartX + (knobSize + spacing) * 3, compStartY);
+    positionKnob(makeupSlider, makeupLabel, makeupValue, compStartX + (knobSize + spacing) * 4, compStartY);
+
+    // Limiter (2 knobs)
+    int limStartX = 250;
+    int limStartY = 80;
+    positionKnob(inputGainSlider, inputGainLabel, inputGainValue, limStartX, limStartY);
+    positionKnob(truePeakSlider, truePeakLabel, truePeakValue, limStartX + (knobSize + spacing) * 2, limStartY);
+
+    // Level Meter en footer
     auto footerArea = getLocalBounds().removeFromBottom(30);
     if (footerArea.getWidth() > 310 && footerArea.getHeight() > 10)
         levelMeter.setBounds(footerArea.removeFromRight(300).reduced(5, 5));
