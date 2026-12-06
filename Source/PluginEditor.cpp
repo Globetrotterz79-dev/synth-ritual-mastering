@@ -21,7 +21,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     activeButton.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF00FF88));
     activeButton.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
     activeButton.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF1a1a1a));
-    activeButton.setColour(juce::TextButton::buttonOffColourId, juce::Colour(0xFF1a1a1a));
+    activeButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xFF1a1a1a));
     addAndMakeVisible(activeButton);
     activeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "active", activeButton);
 
