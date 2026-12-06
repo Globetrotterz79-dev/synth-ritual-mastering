@@ -27,20 +27,29 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFFFF006E), &limiterPanel, false);
     addAndMakeVisible(tabbedComp);
 
-    // 6 KNOBS DE EQ con nombre y color de arco
-    lowGainKnob  = std::make_unique<Knob>(processorRef.parameters, "lowGain",  "LOW GAIN");
-    lowFreqKnob  = std::make_unique<Knob>(processorRef.parameters, "lowFreq",  "LOW FREQ");
-    midGainKnob  = std::make_unique<Knob>(processorRef.parameters, "midGain",  "MID GAIN");
-    midFreqKnob  = std::make_unique<Knob>(processorRef.parameters, "midFreq",  "MID FREQ");
-    highGainKnob = std::make_unique<Knob>(processorRef.parameters, "highGain", "HIGH GAIN");
-    highFreqKnob = std::make_unique<Knob>(processorRef.parameters, "highFreq", "HIGH FREQ");
-
-    for (auto* k : { lowGainKnob.get(), lowFreqKnob.get(), midGainKnob.get(),
-                     midFreqKnob.get(), highGainKnob.get(), highFreqKnob.get() })
+    // Función auxiliar para crear sliders con sus etiquetas automáticamente
+    auto setupSlider = [this](juce::Slider& slider, juce::Label& label, const juce::String& paramName, const juce::String& labelText)
     {
-        k->setArcColour(juce::Colour(0xFF00D4FF));
-        addAndMakeVisible(*k);
-    }
+        slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+        slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 80, 20);
+        addAndMakeVisible(slider);
+        
+        label.setText(labelText, juce::NotificationType::dontSendNotification);
+        label.setJustificationType(juce::Justification::centred);
+        label.setColour(juce::Label::textColourId, juce::Colour(0xFF888888));
+        label.setFont(juce::Font(juce::FontOptions(10.0f, juce::Font::bold)));
+        addAndMakeVisible(label);
+        
+        attachments.push_back(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.parameters, paramName, slider));
+    };
+
+    // Creamos los 6 controles de la pestaña EQ
+    setupSlider(lowGainSlider, lowGainLabel, "lowGain", "LOW GAIN");
+    setupSlider(lowFreqSlider, lowFreqLabel, "lowFreq", "LOW FREQ");
+    setupSlider(midGainSlider, midGainLabel, "midGain", "MID GAIN");
+    setupSlider(midFreqSlider, midFreqLabel, "midFreq", "MID FREQ");
+    setupSlider(highGainSlider, highGainLabel, "highGain", "HIGH GAIN");
+    setupSlider(highFreqSlider, highFreqLabel, "highFreq", "HIGH FREQ");
 
     addAndMakeVisible(levelMeter);
 }
@@ -70,13 +79,27 @@ void SynthRitualMasteringEditor::resized()
     activeButton.setBounds(headerArea.removeFromRight(100).reduced(10));
     tabbedComp.setBounds(bounds);
 
-    int knobSize = 100, spacing = 30, startX = 50, startY = 80;
-    lowGainKnob->setBounds(startX, startY, knobSize, knobSize + 40);
-    lowFreqKnob->setBounds(startX + knobSize + spacing, startY, knobSize, knobSize + 40);
-    midGainKnob->setBounds(startX + (knobSize + spacing) * 2, startY, knobSize, knobSize + 40);
-    midFreqKnob->setBounds(startX, startY + knobSize + 50, knobSize, knobSize + 40);
-    highGainKnob->setBounds(startX + knobSize + spacing, startY + knobSize + 50, knobSize, knobSize + 40);
-    highFreqKnob->setBounds(startX + (knobSize + spacing) * 2, startY + knobSize + 50, knobSize, knobSize + 40);
+    int sliderSize = 100, spacing = 30, startX = 50, startY = 80;
+    
+    // Fila 1
+    lowGainSlider.setBounds(startX, startY, sliderSize, sliderSize);
+    lowGainLabel.setBounds(startX, startY + sliderSize, sliderSize, 20);
+    
+    lowFreqSlider.setBounds(startX + sliderSize + spacing, startY, sliderSize, sliderSize);
+    lowFreqLabel.setBounds(startX + sliderSize + spacing, startY + sliderSize, sliderSize, 20);
+    
+    midGainSlider.setBounds(startX + (sliderSize + spacing) * 2, startY, sliderSize, sliderSize);
+    midGainLabel.setBounds(startX + (sliderSize + spacing) * 2, startY + sliderSize, sliderSize, 20);
+    
+    // Fila 2
+    midFreqSlider.setBounds(startX, startY + sliderSize + 30, sliderSize, sliderSize);
+    midFreqLabel.setBounds(startX, startY + sliderSize + 30 + sliderSize, sliderSize, 20);
+    
+    highGainSlider.setBounds(startX + sliderSize + spacing, startY + sliderSize + 30, sliderSize, sliderSize);
+    highGainLabel.setBounds(startX + sliderSize + spacing, startY + sliderSize + 30 + sliderSize, sliderSize, 20);
+    
+    highFreqSlider.setBounds(startX + (sliderSize + spacing) * 2, startY + sliderSize + 30, sliderSize, sliderSize);
+    highFreqLabel.setBounds(startX + (sliderSize + spacing) * 2, startY + sliderSize + 30 + sliderSize, sliderSize, 20);
 
     auto footerArea = getLocalBounds().removeFromBottom(30);
     if (footerArea.getWidth() > 310 && footerArea.getHeight() > 10)

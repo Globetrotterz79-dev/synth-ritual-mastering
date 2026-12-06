@@ -2,7 +2,6 @@
 
 #include "PluginProcessor.h"
 #include "CustomLookAndFeel.h"
-#include "Knob.h"
 #include <juce_gui_basics/juce_gui_basics.h>
 
 class LevelMeter : public juce::Component, public juce::Timer
@@ -59,8 +58,6 @@ private:
     SynthRitualMasteringProcessor& processorRef;
     CustomLookAndFeel customLookAndFeel;
 
-    // FIX CRÍTICO: tabbedComp debe declararse ANTES que los paneles.
-    // C++ destruye en orden inverso. Si se destruye después, accede a memoria borrada y crashea.
     juce::TabbedComponent tabbedComp;
     juce::Component eqPanel, imagerPanel, tapePanel, compPanel, limiterPanel;
     
@@ -70,21 +67,11 @@ private:
 
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> activeAttachment;
 
-    std::unique_ptr<Knob> lowGainKnob, lowFreqKnob;
-    std::unique_ptr<Knob> midGainKnob, midFreqKnob;
-    std::unique_ptr<Knob> highGainKnob, highFreqKnob;
-
-    std::unique_ptr<Knob> lowWidthKnob, midWidthKnob, highWidthKnob;
-    std::unique_ptr<Knob> tapeDriveKnob, warmthKnob, dryWetKnob;
-    std::unique_ptr<Knob> thresholdKnob, ratioKnob, attackKnob, releaseKnob, makeupKnob;
-    std::unique_ptr<Knob> inputGainKnob, truePeakKnob;
-
-    // ===== NUEVO: Sliders nativos de JUCE para prueba de aislamiento =====
+    // Sliders nativos y etiquetas para la pestaña EQ
     juce::Slider lowGainSlider, lowFreqSlider, midGainSlider, midFreqSlider, highGainSlider, highFreqSlider;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> lowGainAttachment, lowFreqAttachment;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> midGainAttachment, midFreqAttachment;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> highGainAttachment, highFreqAttachment;
-    // =====================================================================
+    juce::Label lowGainLabel, lowFreqLabel, midGainLabel, midFreqLabel, highGainLabel, highFreqLabel;
+    
+    std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> attachments;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynthRitualMasteringEditor)
 };
