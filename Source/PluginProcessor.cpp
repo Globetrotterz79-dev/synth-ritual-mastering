@@ -5,6 +5,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;
     
+    // EQ - Todo en 0 dB o frecuencias estándar
     params.push_back(std::make_unique<juce::AudioParameterFloat>("lowGain", "Low Gain", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("lowFreq", "Low Freq", juce::NormalisableRange<float>(20.0f, 500.0f, 1.0f), 100.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("midGain", "Mid Gain", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f));
@@ -12,21 +13,25 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     params.push_back(std::make_unique<juce::AudioParameterFloat>("highGain", "High Gain", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.1f), 0.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("highFreq", "High Freq", juce::NormalisableRange<float>(5000.0f, 20000.0f, 1.0f), 7044.0f));
     
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("lowWidth", "Low Width", juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 0.0f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("midWidth", "Mid Width", juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 121.5f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("highWidth", "High Width", juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 130.0f));
+    // Imager - 100% (estéreo normal)
+    params.push_back(std::make_unique<juce::AudioParameterFloat>("lowWidth", "Low Width", juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 100.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>("midWidth", "Mid Width", juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 100.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>("highWidth", "High Width", juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 100.0f));
     
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("tapeDrive", "Tape Drive", juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 35.0f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("warmth", "Warmth", juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 40.0f));
+    // Tape - Apagado
+    params.push_back(std::make_unique<juce::AudioParameterFloat>("tapeDrive", "Tape Drive", juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 0.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>("warmth", "Warmth", juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 0.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("dryWet", "Dry/Wet", juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f));
     
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("threshold", "Threshold", juce::NormalisableRange<float>(-60.0f, 0.0f, 0.1f), -18.0f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("ratio", "Ratio", juce::NormalisableRange<float>(1.0f, 20.0f, 0.01f), 4.0f));
+    // Compresor - Muy sutil (casi inactivo)
+    params.push_back(std::make_unique<juce::AudioParameterFloat>("threshold", "Threshold", juce::NormalisableRange<float>(-60.0f, 0.0f, 0.1f), -1.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>("ratio", "Ratio", juce::NormalisableRange<float>(1.0f, 20.0f, 0.01f), 1.5f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("attack", "Attack", juce::NormalisableRange<float>(0.1f, 100.0f, 0.1f), 30.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("release", "Release", juce::NormalisableRange<float>(10.0f, 1000.0f, 1.0f), 250.0f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("makeup", "Makeup Gain", juce::NormalisableRange<float>(0.0f, 24.0f, 0.1f), 3.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>("makeup", "Makeup Gain", juce::NormalisableRange<float>(0.0f, 24.0f, 0.1f), 0.0f));
     
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("inputGain", "Input Gain", juce::NormalisableRange<float>(-24.0f, 24.0f, 0.1f), 4.0f));
+    // Limiter - Neutro
+    params.push_back(std::make_unique<juce::AudioParameterFloat>("inputGain", "Input Gain", juce::NormalisableRange<float>(-24.0f, 24.0f, 0.1f), 0.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("truePeak", "True Peak Ceiling", juce::NormalisableRange<float>(-1.0f, 0.0f, 0.1f), -0.3f));
     
     params.push_back(std::make_unique<juce::AudioParameterBool>("active", "Active", true));

@@ -39,7 +39,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
                              const juce::String& paramName, const juce::String& labelText)
     {
         slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-        slider.setRotaryParameters(juce::degreesToRadians(225.0f), juce::degreesToRadians(495.0f), true);
+        slider.setRotaryParameters(juce::degreesToRadians(135.0f), juce::degreesToRadians(405.0f), true);
         slider.setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
         
         // COLORES DEL KNOB (arco azul cian, indicador blanco)
