@@ -1,24 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-// Helper class para actualizar labels cuando cambia el slider
-class SliderValueUpdater : public juce::Slider::Listener
-{
-public:
-    SliderValueUpdater(juce::Label& label, const juce::String& suffix)
-        : valueLabel(label), valueSuffix(suffix) {}
-
-    void sliderValueChanged(juce::Slider* slider) override
-    {
-        valueLabel.setText(slider->getTextFromValue(slider->getValue()) + valueSuffix,
-                          juce::NotificationType::dontSendNotification);
-    }
-
-private:
-    juce::Label& valueLabel;
-    juce::String valueSuffix;
-};
-
 SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProcessor& p)
     : AudioProcessorEditor (&p), processorRef (p),
       tabbedComp(juce::TabbedButtonBar::TabsAtTop),
