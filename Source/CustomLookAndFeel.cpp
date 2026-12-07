@@ -23,13 +23,16 @@ void CustomLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
     if (radiusToUse <= 0.0f)
         return;
     
-    auto toAngle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
+    // Asegurar que los ángulos coincidan con los topes configurados
+    float startAngle = juce::degreesToRadians(225.0f);
+    float endAngle = juce::degreesToRadians(495.0f);
+    auto toAngle = startAngle + sliderPos * (endAngle - startAngle);
     auto lineW = 3.5f;
     auto arcRadius = radiusToUse - lineW * 0.5f;
 
     // Arco de fondo (gris medio, visible)
     juce::Path backgroundArc;
-    backgroundArc.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
+    backgroundArc.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, startAngle, endAngle, true);
     g.setColour(juce::Colour(0xFF444444));
     g.strokePath(backgroundArc, juce::PathStrokeType(lineW, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
