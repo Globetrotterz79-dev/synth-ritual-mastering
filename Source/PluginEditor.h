@@ -38,6 +38,16 @@ private:
     SynthRitualMasteringProcessor& proc;
 };
 
+// NUEVA CLASE: Panel oscuro que pinta su propio fondo negro
+class DarkPanel : public juce::Component
+{
+public:
+    void paint(juce::Graphics& g) override
+    {
+        g.fillAll(juce::Colour(0xFF0a0a0a));
+    }
+};
+
 class SynthRitualMasteringEditor : public juce::AudioProcessorEditor
 {
 public:
@@ -52,7 +62,7 @@ private:
     CustomLookAndFeel customLookAndFeel;
 
     juce::TabbedComponent tabbedComp;
-    juce::Component eqPanel, imagerPanel, tapePanel, compPanel, limiterPanel;
+    DarkPanel eqPanel, imagerPanel, tapePanel, compPanel, limiterPanel;
     
     juce::Label headerLabel;
     juce::TextButton activeButton;
@@ -60,27 +70,27 @@ private:
 
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> activeAttachment;
 
-    // EQ (6 sliders + 6 labels de valor)
+    // EQ
     juce::Slider lowGainSlider, lowFreqSlider, midGainSlider, midFreqSlider, highGainSlider, highFreqSlider;
     juce::Label lowGainLabel, lowFreqLabel, midGainLabel, midFreqLabel, highGainLabel, highFreqLabel;
     juce::Label lowGainValue, lowFreqValue, midGainValue, midFreqValue, highGainValue, highFreqValue;
 
-    // Imager (3 sliders + 3 labels)
+    // Imager
     juce::Slider lowWidthSlider, midWidthSlider, highWidthSlider;
     juce::Label lowWidthLabel, midWidthLabel, highWidthLabel;
     juce::Label lowWidthValue, midWidthValue, highWidthValue;
 
-    // Tape (3 sliders + 3 labels)
+    // Tape
     juce::Slider tapeDriveSlider, warmthSlider, dryWetSlider;
     juce::Label tapeDriveLabel, warmthLabel, dryWetLabel;
     juce::Label tapeDriveValue, warmthValue, dryWetValue;
 
-    // Compressor (5 sliders + 5 labels)
+    // Compressor
     juce::Slider thresholdSlider, ratioSlider, attackSlider, releaseSlider, makeupSlider;
     juce::Label thresholdLabel, ratioLabel, attackLabel, releaseLabel, makeupLabel;
     juce::Label thresholdValue, ratioValue, attackValue, releaseValue, makeupValue;
 
-    // Limiter (2 sliders + 2 labels)
+    // Limiter
     juce::Slider inputGainSlider, truePeakSlider;
     juce::Label inputGainLabel, truePeakLabel;
     juce::Label inputGainValue, truePeakValue;

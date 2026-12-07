@@ -25,9 +25,8 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     addAndMakeVisible(activeButton);
     activeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "active", activeButton);
 
-    // PESTAÑAS - Fondo negro para todas
+    // PESTAÑAS - Usando DarkPanel para fondo negro
     tabbedComp.setColour(juce::TabbedComponent::backgroundColourId, juce::Colour(0xFF0a0a0a));
-    tabbedComp.setColour(juce::TabbedComponent::outlineColourId, juce::Colour(0xFF0a0a0a));
     tabbedComp.addTab("EQ Multiband", juce::Colour(0xFF00D4FF), &eqPanel, false);
     tabbedComp.addTab("Stereo Imager", juce::Colour(0xFF9D4EDD), &imagerPanel, false);
     tabbedComp.addTab("Tape Saturation", juce::Colour(0xFFFF9F1C), &tapePanel, false);
@@ -96,10 +95,8 @@ SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
 
 void SynthRitualMasteringEditor::paint (juce::Graphics& g)
 {
-    // Fondo negro muy oscuro
     g.fillAll(juce::Colour(0xFF0a0a0a));
     
-    // Footer
     auto footerArea = getLocalBounds().removeFromBottom(30);
     g.setColour(juce::Colour(0xFF1a1a1a));
     g.fillRect(footerArea);
@@ -113,20 +110,16 @@ void SynthRitualMasteringEditor::resized()
 {
     auto bounds = getLocalBounds();
     
-    // Header (50px de alto)
     auto headerArea = bounds.removeFromTop(50);
     headerLabel.setBounds(headerArea.removeFromLeft(400).reduced(10, 0));
     activeButton.setBounds(headerArea.removeFromRight(120).reduced(10, 10));
     
-    // Pestañas ocupan el resto menos el footer
     tabbedComp.setBounds(bounds);
 
-    // Posicionamiento de knobs (tamaño 80x80, spacing 30)
     int knobSize = 80;
     int spacing = 30;
     int valueBoxHeight = 22;
     
-    // Helper para posicionar knob + label + value
     auto positionKnob = [knobSize, spacing, valueBoxHeight](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel,
                                                             int x, int y)
     {
@@ -135,7 +128,7 @@ void SynthRitualMasteringEditor::resized()
         valueLabel.setBounds(x + 10, y + knobSize + 22, knobSize - 20, valueBoxHeight);
     };
 
-    // EQ (6 knobs en fila, bien espaciados)
+    // EQ (6 knobs en fila)
     int eqStartX = 60;
     int eqStartY = 100;
     positionKnob(lowGainSlider, lowGainLabel, lowGainValue, eqStartX, eqStartY);
@@ -145,14 +138,14 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(highGainSlider, highGainLabel, highGainValue, eqStartX + (knobSize + spacing) * 4, eqStartY);
     positionKnob(highFreqSlider, highFreqLabel, highFreqValue, eqStartX + (knobSize + spacing) * 5, eqStartY);
 
-    // Imager (3 knobs centrados)
+    // Imager (3 knobs)
     int imgStartX = 200;
     int imgStartY = 100;
     positionKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, imgStartX, imgStartY);
     positionKnob(midWidthSlider, midWidthLabel, midWidthValue, imgStartX + (knobSize + spacing) * 2, imgStartY);
     positionKnob(highWidthSlider, highWidthLabel, highWidthValue, imgStartX + (knobSize + spacing) * 4, imgStartY);
 
-    // Tape (3 knobs centrados)
+    // Tape (3 knobs)
     int tapeStartX = 200;
     int tapeStartY = 100;
     positionKnob(tapeDriveSlider, tapeDriveLabel, tapeDriveValue, tapeStartX, tapeStartY);
@@ -168,13 +161,12 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(releaseSlider, releaseLabel, releaseValue, compStartX + (knobSize + spacing) * 3, compStartY);
     positionKnob(makeupSlider, makeupLabel, makeupValue, compStartX + (knobSize + spacing) * 4, compStartY);
 
-    // Limiter (2 knobs centrados)
+    // Limiter (2 knobs)
     int limStartX = 300;
     int limStartY = 100;
     positionKnob(inputGainSlider, inputGainLabel, inputGainValue, limStartX, limStartY);
     positionKnob(truePeakSlider, truePeakLabel, truePeakValue, limStartX + (knobSize + spacing) * 2, limStartY);
 
-    // Level Meter en footer
     auto footerArea = getLocalBounds().removeFromBottom(30);
     if (footerArea.getWidth() > 310 && footerArea.getHeight() > 10)
         levelMeter.setBounds(footerArea.removeFromRight(300).reduced(5, 5));
