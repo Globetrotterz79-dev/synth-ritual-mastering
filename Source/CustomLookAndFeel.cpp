@@ -24,26 +24,37 @@ void CustomLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
         return;
     
     auto toAngle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
-    auto lineW = 3.0f;
+    auto lineW = 3.5f;
     auto arcRadius = radiusToUse - lineW * 0.5f;
 
-    // Arco de fondo (gris oscuro)
+    // Arco de fondo (gris medio, visible)
     juce::Path backgroundArc;
     backgroundArc.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
-    g.setColour(juce::Colour(0xFF333333));
+    g.setColour(juce::Colour(0xFF444444));
     g.strokePath(backgroundArc, juce::PathStrokeType(lineW, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-    // Arco de valor (color del slider)
+    // Arco de valor (color brillante)
     juce::Path valueArc;
     valueArc.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, rotaryStartAngle, toAngle, true);
     g.setColour(slider.findColour(juce::Slider::rotarySliderFillColourId));
     g.strokePath(valueArc, juce::PathStrokeType(lineW, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-    // Perilla central (círculo oscuro)
-    auto dotRadius = radiusToUse * 0.25f;
+    // Indicador de posición (línea desde el centro hacia el borde)
+    auto indicatorLength = radiusToUse * 0.7f;
+    auto indicatorX = centre.x + std::cos(toAngle) * indicatorLength;
+    auto indicatorY = centre.y + std::sin(toAngle) * indicatorLength;
+    
+    juce::Path indicatorLine;
+    indicatorLine.startNewSubPath(centre.x, centre.y);
+    indicatorLine.lineTo(indicatorX, indicatorY);
+    g.setColour(slider.findColour(juce::Slider::thumbColourId));
+    g.strokePath(indicatorLine, juce::PathStrokeType(2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+    // Círculo central (perilla)
+    auto dotRadius = radiusToUse * 0.20f;
     g.setColour(juce::Colour(0xFF1a1a1a));
     g.fillEllipse(centre.x - dotRadius, centre.y - dotRadius, dotRadius * 2.0f, dotRadius * 2.0f);
-    g.setColour(juce::Colour(0xFF333333));
+    g.setColour(juce::Colour(0xFF555555));
     g.drawEllipse(centre.x - dotRadius, centre.y - dotRadius, dotRadius * 2.0f, dotRadius * 2.0f, 1.5f);
 }
 
@@ -79,16 +90,13 @@ void CustomLookAndFeel::drawTabButton (juce::TabBarButton& button, juce::Graphic
     
     auto isSelected = button.getToggleState();
     
-    // Fondo de la pestaña
     g.setColour(isSelected ? juce::Colour(0xFF1a1a1a) : juce::Colour(0xFF0a0a0a));
     g.fillRect(area);
 
-    // Texto de la pestaña
     g.setColour(isSelected ? juce::Colours::white : juce::Colour(0xFF888888));
     g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
     g.drawText(button.getButtonText(), area, juce::Justification::centred);
     
-    // Línea de color debajo de la pestaña activa
     if (isSelected)
     {
         g.setColour(juce::Colour(0xFF00D4FF));

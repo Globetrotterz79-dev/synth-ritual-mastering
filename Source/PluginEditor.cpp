@@ -34,21 +34,29 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFFFF006E), &limiterPanel, false);
     addAndMakeVisible(tabbedComp);
 
-    // Función auxiliar para crear knobs
+    // Función auxiliar para crear knobs con label y value box
     auto createKnob = [this](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel, 
                              const juce::String& paramName, const juce::String& labelText)
     {
         slider.setSliderStyle(juce::Slider::Rotary);
         slider.setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
         
+        // COLORES DEL KNOB (arco azul cian, indicador blanco)
+        slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF00D4FF));
+        slider.setColour(juce::Slider::thumbColourId, juce::Colour(0xFFFFFFFF));
+        
         nameLabel.setText(labelText, juce::NotificationType::dontSendNotification);
         nameLabel.setJustificationType(juce::Justification::centred);
         nameLabel.setColour(juce::Label::textColourId, juce::Colour(0xFF888888));
         nameLabel.setFont(juce::Font(juce::FontOptions(9.0f, juce::Font::bold)));
         
+        // CAJA DE VALOR OSCURA (como en las fotos de referencia)
         valueLabel.setJustificationType(juce::Justification::centred);
         valueLabel.setColour(juce::Label::textColourId, juce::Colour(0xFFFFFFFF));
+        valueLabel.setColour(juce::Label::backgroundColourId, juce::Colour(0xFF111111));
+        valueLabel.setColour(juce::Label::outlineColourId, juce::Colour(0xFF333333));
         valueLabel.setFont(juce::Font(juce::FontOptions(10.0f)));
+        valueLabel.setOpaque(true);
         
         attachments.push_back(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.parameters, paramName, slider));
     };
