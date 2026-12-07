@@ -96,6 +96,7 @@ private:
     juce::Label inputGainValue, truePeakValue;
     
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> attachments;
+    std::vector<std::unique_ptr<SliderValueUpdater>> valueUpdaters;  // AÑADIR ESTA LÍNEA
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynthRitualMasteringEditor)
 };
