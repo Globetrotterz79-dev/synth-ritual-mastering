@@ -4,6 +4,24 @@
 #include "CustomLookAndFeel.h"
 #include <juce_gui_basics/juce_gui_basics.h>
 
+// Helper class para actualizar labels cuando cambia el slider
+class SliderValueUpdater : public juce::Slider::Listener
+{
+public:
+    SliderValueUpdater(juce::Label& label, const juce::String& suffix)
+        : valueLabel(label), valueSuffix(suffix) {}
+
+    void sliderValueChanged(juce::Slider* slider) override
+    {
+        valueLabel.setText(slider->getTextFromValue(slider->getValue()) + valueSuffix,
+                          juce::NotificationType::dontSendNotification);
+    }
+
+private:
+    juce::Label& valueLabel;
+    juce::String valueSuffix;
+};
+
 class LevelMeter : public juce::Component, public juce::Timer
 {
 public:
@@ -38,7 +56,6 @@ private:
     SynthRitualMasteringProcessor& proc;
 };
 
-// NUEVA CLASE: Panel oscuro que pinta su propio fondo negro
 class DarkPanel : public juce::Component
 {
 public:
@@ -96,7 +113,7 @@ private:
     juce::Label inputGainValue, truePeakValue;
     
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> attachments;
-    std::vector<std::unique_ptr<SliderValueUpdater>> valueUpdaters;  // AÑADIR ESTA LÍNEA
+    std::vector<std::unique_ptr<SliderValueUpdater>> valueUpdaters;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynthRitualMasteringEditor)
 };
