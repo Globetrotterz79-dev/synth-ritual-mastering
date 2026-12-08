@@ -19,6 +19,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     addAndMakeVisible(headerLabel);
 
     activeButton.setButtonText("ACTIVE");
+    activeButton.setClickingTogglesState(true);  // NUEVO: Modo toggle
     activeButton.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF00FF88));
     activeButton.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
     activeButton.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF1a1a1a));
@@ -50,7 +51,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
 
     // Botón ACTIVE de la EQ
     eqActiveBtn.setButtonText("ACTIVE");
-    // Los colores ahora los maneja mejor el LookAndFeel, pero los definimos por seguridad
+    eqActiveBtn.setClickingTogglesState(true);  // NUEVO: Modo toggle
     eqActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
     eqActiveBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
     eqActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF00FF88));
@@ -228,7 +229,6 @@ void SynthRitualMasteringEditor::resized()
     eqSectionTitle.setBounds(20, 15, 360, 25);
     eqSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
     
-    // Botón ACTIVE de la EQ (más grande y visible)
     eqActiveBtn.setBounds(contentW - 110, 10, 90, 32);
 
     eqVisualizer.setBounds(20, 50, juce::jmax(0, contentW - 40), 200);
@@ -237,7 +237,6 @@ void SynthRitualMasteringEditor::resized()
     int knobsH = juce::jmax(150, contentH - knobsTop - 10);
     eqKnobsPanel.setBounds(20, knobsTop, juce::jmax(0, contentW - 40), knobsH);
 
-    // ===== Posicionamiento de knobs =====
     int knobSize = 80;
     int spacing = 30;
     int valueBoxHeight = 22;
@@ -250,13 +249,10 @@ void SynthRitualMasteringEditor::resized()
         valueLabel.setBounds(x + 10, y + knobSize + 22, knobSize - 20, valueBoxHeight);
     };
 
-    // --- ARREGLO DE DISTRIBUCIÓN ---
-    // Calculamos el ancho total que ocupan los 6 knobs + 5 espacios entre ellos
     int totalKnobBlockWidth = (6 * knobSize) + (5 * spacing);
-    // Calculamos el punto de inicio X para que quede centrado en el panel
     int panelWidth = eqKnobsPanel.getWidth();
     int eqStartX = (panelWidth - totalKnobBlockWidth) / 2;
-    if (eqStartX < 10) eqStartX = 10; // Margen de seguridad mínimo
+    if (eqStartX < 10) eqStartX = 10;
 
     int eqStartY = 30;
     positionKnob(lowGainSlider, lowGainLabel, lowGainValue, eqStartX, eqStartY);
@@ -266,21 +262,18 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(highGainSlider, highGainLabel, highGainValue, eqStartX + (knobSize + spacing) * 4, eqStartY);
     positionKnob(highFreqSlider, highFreqLabel, highFreqValue, eqStartX + (knobSize + spacing) * 5, eqStartY);
 
-    // Imager
     int imgStartX = 200;
     int imgStartY = 100;
     positionKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, imgStartX, imgStartY);
     positionKnob(midWidthSlider, midWidthLabel, midWidthValue, imgStartX + (knobSize + spacing) * 2, imgStartY);
     positionKnob(highWidthSlider, highWidthLabel, highWidthValue, imgStartX + (knobSize + spacing) * 4, imgStartY);
 
-    // Tape
     int tapeStartX = 200;
     int tapeStartY = 100;
     positionKnob(tapeDriveSlider, tapeDriveLabel, tapeDriveValue, tapeStartX, tapeStartY);
     positionKnob(warmthSlider, warmthLabel, warmthValue, tapeStartX + (knobSize + spacing) * 2, tapeStartY);
     positionKnob(dryWetSlider, dryWetLabel, dryWetValue, tapeStartX + (knobSize + spacing) * 4, tapeStartY);
 
-    // Compressor
     int compStartX = 100;
     int compStartY = 100;
     positionKnob(thresholdSlider, thresholdLabel, thresholdValue, compStartX, compStartY);
@@ -289,7 +282,6 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(releaseSlider, releaseLabel, releaseValue, compStartX + (knobSize + spacing) * 3, compStartY);
     positionKnob(makeupSlider, makeupLabel, makeupValue, compStartX + (knobSize + spacing) * 4, compStartY);
 
-    // Limiter
     int limStartX = 300;
     int limStartY = 100;
     positionKnob(inputGainSlider, inputGainLabel, inputGainValue, limStartX, limStartY);
