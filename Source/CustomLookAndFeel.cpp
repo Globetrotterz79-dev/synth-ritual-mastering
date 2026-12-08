@@ -197,20 +197,21 @@ void CustomLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics
     else
     {
         tabColor = juce::Colour(0xFF888888);
-        iconName = "EQ"; // Default
+        iconName = "EQ";
     }
 
-    // Dibujar icono
+    // Dibujar icono (a la izquierda)
     float iconSize = 16.0f;
-    float iconX = 15.0f;
+    float iconX = 12.0f;
     float iconY = (area.getHeight() - iconSize) * 0.5f;
     drawIcon(g, iconName, iconX, iconY, iconSize);
 
-    // Dibujar texto (desplazado para dar espacio al icono)
+    // Dibujar texto (a la derecha del icono)
     g.setColour(isSelected ? juce::Colours::white : juce::Colour(0xFF888888));
     g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
     
-    auto textArea = area.reduced(40, 0); // Espacio para el icono
+    // CORREGIDO: Usar withTrimmedLeft para dejar espacio al icono
+    auto textArea = area.withTrimmedLeft(iconSize + 15.0f);
     g.drawText(buttonText, textArea, juce::Justification::centredLeft);
     
     // Línea de color debajo de la pestaña activa
