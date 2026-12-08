@@ -58,7 +58,6 @@ void CustomLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
     g.drawEllipse(centre.x - dotRadius, centre.y - dotRadius, dotRadius * 2.0f, dotRadius * 2.0f, 1.5f);
 }
 
-// --- ARREGLO DEL BOTÓN ACTIVE ---
 void CustomLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
                                          bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown)
 {
@@ -66,21 +65,19 @@ void CustomLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& 
     (void)shouldDrawButtonAsDown;
     
     auto bounds = button.getLocalBounds().toFloat().reduced(2.0f);
-    auto cornerSize = bounds.getHeight() / 2.0f; // Forma de píldora
+    auto cornerSize = bounds.getHeight() / 2.0f;
     
     if (bounds.getWidth() <= 0 || bounds.getHeight() <= 0)
         return;
     
     if (button.getToggleState())
     {
-        // ESTADO ACTIVO: Fondo verde brillante, texto negro
         g.setColour(juce::Colour(0xFF00FF88));
         g.fillRoundedRectangle(bounds, cornerSize);
         g.setColour(juce::Colour(0xFF000000));
     }
     else
     {
-        // ESTADO INACTIVO: Fondo oscuro, borde gris, texto gris
         g.setColour(juce::Colour(0xFF222222));
         g.fillRoundedRectangle(bounds, cornerSize);
         g.setColour(juce::Colour(0xFF888888));
@@ -91,8 +88,67 @@ void CustomLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& 
     g.drawText(button.getButtonText(), bounds.toNearestInt(), juce::Justification::centred);
 }
 
-void CustomLookAndFeel::drawTabButton (juce::TabBarButton& button, juce::Graphics& g,
-                                       bool isMouseOver, bool isMouseDown)
+// Función auxiliar para dibujar iconos simples
+static void drawIcon(juce::Graphics& g, const juce::String& iconName, float x, float y, float size)
+{
+    g.setColour(juce::Colour(0xFF888888));
+    
+    if (iconName == "EQ")
+    {
+        // Icono de sliders verticales (≡)
+        float barWidth = size * 0.15f;
+        float spacing = size * 0.3f;
+        for (int i = 0; i < 3; ++i)
+        {
+            float barX = x + i * spacing;
+            float barHeight = size * (0.5f + (i % 2) * 0.3f);
+            float barY = y + (size - barHeight) * 0.5f;
+            g.fillRect(barX, barY, barWidth, barHeight);
+        }
+    }
+    else if (iconName == "Imager")
+    {
+        // Icono de onda (〰)
+        juce::Path wave;
+        wave.startNewSubPath(x, y + size * 0.5f);
+        wave.quadraticTo(x + size * 0.25f, y, x + size * 0.5f, y + size * 0.5f);
+        wave.quadraticTo(x + size * 0.75f, y + size, x + size, y + size * 0.5f);
+        g.strokePath(wave, juce::PathStrokeType(2.0f));
+    }
+    else if (iconName == "Tape")
+    {
+        // Icono de cinta/reel (◉)
+        g.drawEllipse(x, y, size, size, 2.0f);
+        g.fillEllipse(x + size * 0.35f, y + size * 0.35f, size * 0.3f, size * 0.3f);
+    }
+    else if (iconName == "Comp")
+    {
+        // Icono de flechas de compresión (⤢)
+        juce::Path arrows;
+        arrows.startNewSubPath(x, y + size * 0.2f);
+        arrows.lineTo(x + size * 0.3f, y + size * 0.5f);
+        arrows.lineTo(x, y + size * 0.8f);
+        arrows.startNewSubPath(x + size, y + size * 0.2f);
+        arrows.lineTo(x + size * 0.7f, y + size * 0.5f);
+        arrows.lineTo(x + size, y + size * 0.8f);
+        g.strokePath(arrows, juce::PathStrokeType(2.0f));
+    }
+    else if (iconName == "Limiter")
+    {
+        // Icono de flechas hacia afuera (⤡)
+        juce::Path arrows;
+        arrows.startNewSubPath(x + size * 0.2f, y);
+        arrows.lineTo(x + size * 0.5f, y + size * 0.3f);
+        arrows.lineTo(x + size * 0.8f, y);
+        arrows.startNewSubPath(x + size * 0.2f, y + size);
+        arrows.lineTo(x + size * 0.5f, y + size * 0.7f);
+        arrows.lineTo(x + size * 0.8f, y + size);
+        g.strokePath(arrows, juce::PathStrokeType(2.0f));
+    }
+}
+
+void CustomLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics& g,
+                                      bool isMouseOver, bool isMouseDown)
 {
     (void)isMouseOver;
     (void)isMouseDown;
@@ -103,18 +159,65 @@ void CustomLookAndFeel::drawTabButton (juce::TabBarButton& button, juce::Graphic
         return;
     
     auto isSelected = button.getToggleState();
+    auto buttonText = button.getButtonText();
     
+    // Fondo de la pestaña
     g.setColour(isSelected ? juce::Colour(0xFF1a1a1a) : juce::Colour(0xFF0a0a0a));
     g.fillRect(area);
 
+    // Determinar el color y icono según la pestaña
+    juce::Colour tabColor;
+    juce::String iconName;
+    
+    if (buttonText.contains("EQ"))
+    {
+        tabColor = juce::Colour(0xFF00D4FF);
+        iconName = "EQ";
+    }
+    else if (buttonText.contains("Imager"))
+    {
+        tabColor = juce::Colour(0xFF9D4EDD);
+        iconName = "Imager";
+    }
+    else if (buttonText.contains("Tape"))
+    {
+        tabColor = juce::Colour(0xFFFF9F1C);
+        iconName = "Tape";
+    }
+    else if (buttonText.contains("Compressor"))
+    {
+        tabColor = juce::Colour(0xFF2EC4B6);
+        iconName = "Comp";
+    }
+    else if (buttonText.contains("Maximizer") || buttonText.contains("Limiter"))
+    {
+        tabColor = juce::Colour(0xFFFF006E);
+        iconName = "Limiter";
+    }
+    else
+    {
+        tabColor = juce::Colour(0xFF888888);
+        iconName = "EQ"; // Default
+    }
+
+    // Dibujar icono
+    float iconSize = 16.0f;
+    float iconX = 15.0f;
+    float iconY = (area.getHeight() - iconSize) * 0.5f;
+    drawIcon(g, iconName, iconX, iconY, iconSize);
+
+    // Dibujar texto (desplazado para dar espacio al icono)
     g.setColour(isSelected ? juce::Colours::white : juce::Colour(0xFF888888));
     g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
-    g.drawText(button.getButtonText(), area, juce::Justification::centred);
     
+    auto textArea = area.reduced(40, 0); // Espacio para el icono
+    g.drawText(buttonText, textArea, juce::Justification::centredLeft);
+    
+    // Línea de color debajo de la pestaña activa
     if (isSelected)
     {
-        g.setColour(juce::Colour(0xFF00D4FF));
-        auto bottomArea = area.removeFromBottom(2);
+        g.setColour(tabColor);
+        auto bottomArea = area.removeFromBottom(3);
         g.fillRect(bottomArea);
     }
 }
