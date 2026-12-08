@@ -4,7 +4,8 @@
 SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProcessor& p)
     : AudioProcessorEditor (&p), processorRef (p),
       tabbedComp(juce::TabbedButtonBar::TabsAtTop),
-      levelMeter(p)
+      levelMeter(p),
+      eqVisualizer(p.parameters)
 {
     setLookAndFeel(&customLookAndFeel);
     setSize (1000, 600);
@@ -34,12 +35,21 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFFFF006E), &limiterPanel, false);
     addAndMakeVisible(tabbedComp);
 
-    // TÍTULO DE SECCIÓN EQ
+    // TÍTULO + SUBTÍTULO DE SECCIÓN EQ
     eqSectionTitle.setText("MULTIBAND DYNAMIC PRECISION EQ", juce::NotificationType::dontSendNotification);
     eqSectionTitle.setJustificationType(juce::Justification::centredLeft);
     eqSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
     eqSectionTitle.setColour(juce::Label::textColourId, juce::Colour(0xFF00D4FF));
     eqPanel.addAndMakeVisible(eqSectionTitle);
+
+    eqSectionSubtitle.setText("Clean Linear-Phase Filter Curves", juce::NotificationType::dontSendNotification);
+    eqSectionSubtitle.setJustificationType(juce::Justification::centredLeft);
+    eqSectionSubtitle.setFont(juce::Font(juce::FontOptions(11.0f)));
+    eqSectionSubtitle.setColour(juce::Label::textColourId, juce::Colour(0xFF666666));
+    eqPanel.addAndMakeVisible(eqSectionSubtitle);
+
+    // VISUALIZADOR DE CURVA EQ
+    eqPanel.addAndMakeVisible(eqVisualizer);
 
     // PANEL REDONDEADO PARA LOS KNOBS
     eqPanel.addAndMakeVisible(eqKnobsPanel);
@@ -70,12 +80,10 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
         
         attachments.push_back(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.parameters, paramName, slider));
         
-        // Listener para actualizar el valor
         auto updater = std::make_unique<SliderValueUpdater>(valueLabel, valueSuffix);
         slider.addListener(updater.get());
         valueUpdaters.push_back(std::move(updater));
         
-        // Inicializar el valor
         valueLabel.setText(slider.getTextFromValue(slider.getValue()) + valueSuffix,
                           juce::NotificationType::dontSendNotification);
     };
@@ -211,12 +219,24 @@ void SynthRitualMasteringEditor::resized()
     
     tabbedComp.setBounds(bounds);
 
-    // TÍTULO DE SECCIÓN EQ
-    eqSectionTitle.setBounds(20, 20, 400, 30);
+    // ===== LAYOUT DE LA PESTAÑA EQ (dentro de eqPanel) =====
+    // eqPanel tiene su propio sistema de coordenadas (0,0 arriba-izquierda del panel)
+    int panelW = eqPanel.getWidth();
+    int panelH = eqPanel.getHeight();
 
-    // PANEL REDONDEADO PARA LOS KNOBS EQ
-    eqKnobsPanel.setBounds(20, 60, 960, 180);
+    // Título + subtítulo arriba
+    eqSectionTitle.setBounds(20, 15, 360, 25);
+    eqSectionSubtitle.setBounds(385, 17, 400, 22);
 
+    // Visualizador de curva (zona media-alta)
+    eqVisualizer.setBounds(20, 55, panelW - 40, juce::jmax(120, (int)(panelH * 0.42f)));
+
+    // Panel redondeado de knobs (zona baja)
+    int knobsPanelY = 55 + eqVisualizer.getHeight() + 20;
+    int knobsPanelH = panelH - knobsPanelY - 10;
+    eqKnobsPanel.setBounds(20, knobsPanelY, panelW - 40, juce::jmax(150, knobsPanelH));
+
+    // ===== Posicionamiento de knobs =====
     int knobSize = 80;
     int spacing = 30;
     int valueBoxHeight = 22;
@@ -229,7 +249,7 @@ void SynthRitualMasteringEditor::resized()
         valueLabel.setBounds(x + 10, y + knobSize + 22, knobSize - 20, valueBoxHeight);
     };
 
-    // EQ - Dentro del panel redondeado
+    // EQ - dentro del panel redondeado (coordenadas relativas a eqKnobsPanel)
     int eqStartX = 50;
     int eqStartY = 30;
     positionKnob(lowGainSlider, lowGainLabel, lowGainValue, eqStartX, eqStartY);
@@ -268,6 +288,7 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(inputGainSlider, inputGainLabel, inputGainValue, limStartX, limStartY);
     positionKnob(truePeakSlider, truePeakLabel, truePeakValue, limStartX + (knobSize + spacing) * 2, limStartY);
 
+    // Level Meter en footer
     auto footerArea = getLocalBounds().removeFromBottom(30);
     if (footerArea.getWidth() > 310 && footerArea.getHeight() > 10)
         levelMeter.setBounds(footerArea.removeFromRight(300).reduced(5, 5));

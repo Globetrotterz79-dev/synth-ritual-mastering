@@ -77,6 +77,78 @@ public:
     }
 };
 
+// NUEVO: Visualizador de la curva de EQ (línea + 3 puntos de corte)
+class EQVisualizer : public juce::Component, public juce::Timer
+{
+public:
+    EQVisualizer(juce::AudioProcessorValueTreeState& apvts) : parameters(apvts)
+    {
+        startTimerHz(30);
+    }
+    
+    ~EQVisualizer() override { stopTimer(); }
+    void timerCallback() override { repaint(); }
+    
+    void paint(juce::Graphics& g) override
+    {
+        auto bounds = getLocalBounds().toFloat();
+        if (bounds.getWidth() <= 0 || bounds.getHeight() <= 0)
+            return;
+        
+        // Panel redondeado de fondo
+        g.setColour(juce::Colour(0xFF111111));
+        g.fillRoundedRectangle(bounds, 10.0f);
+        g.setColour(juce::Colour(0xFF222222));
+        g.drawRoundedRectangle(bounds.reduced(0.5f), 10.0f, 1.0f);
+        
+        // Línea horizontal central (la "línea de cero")
+        float midY = bounds.getHeight() * 0.5f;
+        g.setColour(juce::Colour(0xFF00D4FF));
+        g.drawLine(12.0f, midY, bounds.getWidth() - 12.0f, midY, 2.0f);
+        
+        // Convertir frecuencia a posición X (escala logarítmica 20Hz - 20kHz)
+        auto freqToX = [bounds](float freq) -> float
+        {
+            float minLog = std::log10(20.0f);
+            float maxLog = std::log10(20000.0f);
+            float freqLog = std::log10(juce::jlimit(20.0f, 20000.0f, freq));
+            float normalized = (freqLog - minLog) / (maxLog - minLog);
+            return 20.0f + normalized * (bounds.getWidth() - 40.0f);
+        };
+        
+        // Leer frecuencias actuales (seguro: verificación nullptr)
+        auto* lowP  = parameters.getRawParameterValue("lowFreq");
+        auto* midP  = parameters.getRawParameterValue("midFreq");
+        auto* highP = parameters.getRawParameterValue("highFreq");
+        
+        float lowFreq  = lowP  ? lowP->load()  : 100.0f;
+        float midFreq  = midP  ? midP->load()  : 1152.0f;
+        float highFreq = highP ? highP->load() : 7044.0f;
+        
+        const float dashes[] = { 2.0f, 2.0f };
+        
+        auto drawPoint = [&g, &bounds, midY, &dashes](float x)
+        {
+            // Línea punteada vertical
+            g.setColour(juce::Colour(0xFF444444));
+            g.drawDashedLine(juce::Line<float>(x, 14.0f, x, bounds.getHeight() - 14.0f),
+                             dashes, 2, 1.0f);
+            // Punto azul con borde blanco
+            g.setColour(juce::Colour(0xFF00D4FF));
+            g.fillEllipse(x - 5.0f, midY - 5.0f, 10.0f, 10.0f);
+            g.setColour(juce::Colour(0xFFFFFFFF));
+            g.drawEllipse(x - 5.0f, midY - 5.0f, 10.0f, 10.0f, 1.0f);
+        };
+        
+        drawPoint(freqToX(lowFreq));
+        drawPoint(freqToX(midFreq));
+        drawPoint(freqToX(highFreq));
+    }
+
+private:
+    juce::AudioProcessorValueTreeState& parameters;
+};
+
 class SynthRitualMasteringEditor : public juce::AudioProcessorEditor
 {
 public:
@@ -93,9 +165,11 @@ private:
     juce::TabbedComponent tabbedComp;
     DarkPanel eqPanel, imagerPanel, tapePanel, compPanel, limiterPanel;
     
-    // Título de sección EQ
+    // Título y subtítulo de la sección EQ
     juce::Label eqSectionTitle;
+    juce::Label eqSectionSubtitle;
     RoundedPanel eqKnobsPanel;
+    EQVisualizer eqVisualizer;   // NUEVO
     
     juce::Label headerLabel;
     juce::TextButton activeButton;
