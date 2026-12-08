@@ -59,7 +59,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     
     params.push_back(std::make_unique<juce::AudioParameterBool>("active", "Active", true));
     
-    // NUEVO: Botón activo específico para la EQ
+    // Botón activo específico para la EQ
     params.push_back(std::make_unique<juce::AudioParameterBool>("eqActive", "EQ Active", true));
     
     return { params.begin(), params.end() };
@@ -85,30 +85,15 @@ SynthRitualMasteringProcessor::~SynthRitualMasteringProcessor()
 // ============================================================================
 void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
+    // ===== EQ: delegamos al módulo =====
+    eqModule.prepare(sampleRate, samplesPerBlock);
+    
+    // ===== Limiter =====
     juce::dsp::ProcessSpec spec;
     spec.sampleRate = sampleRate;
     spec.maximumBlockSize = (juce::uint32)samplesPerBlock;
     spec.numChannels = 2;
     
-    // ===== EQ: cadena de 3 filtros IIR =====
-    eqChain.prepare(spec);
-    
-    // Low shelf - Q más bajo para graves más pronunciados
-    auto& lowFilter = eqChain.get<0>();
-    lowFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
-        sampleRate, 100.0f, 0.5f, juce::Decibels::decibelsToGain(0.0f));
-    
-    // Peaking (mid)
-    auto& midFilter = eqChain.get<1>();
-    midFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(
-        sampleRate, 1152.0f, 1.0f, juce::Decibels::decibelsToGain(0.0f));
-    
-    // High shelf - Q más bajo para agudos más pronunciados
-    auto& highFilter = eqChain.get<2>();
-    highFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
-        sampleRate, 7044.0f, 0.5f, juce::Decibels::decibelsToGain(0.0f));
-    
-    // ===== Limiter =====
     limiter.prepare(spec);
     limiter.setThreshold(-0.3f);
     
@@ -179,21 +164,8 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         float highGainDB = highGainP ? highGainP->load() : 0.0f;
         float highFreq = highFreqP ? highFreqP->load() : 7044.0f;
         
-        auto& lowFilter = eqChain.get<0>();
-        lowFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
-            sr, lowFreq, 0.5f, juce::Decibels::decibelsToGain(lowGainDB));
-        
-        auto& midFilter = eqChain.get<1>();
-        midFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(
-            sr, midFreq, 1.0f, juce::Decibels::decibelsToGain(midGainDB));
-        
-        auto& highFilter = eqChain.get<2>();
-        highFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
-            sr, highFreq, 0.5f, juce::Decibels::decibelsToGain(highGainDB));
-        
-        juce::dsp::AudioBlock<float> block(buffer);
-        juce::dsp::ProcessContextReplacing<float> context(block);
-        eqChain.process(context);
+        // Delegamos el procesamiento al módulo
+        eqModule.process(buffer, sr, lowGainDB, lowFreq, midGainDB, midFreq, highGainDB, highFreq);
     }
     
     // ===== 3. STEREO IMAGER =====

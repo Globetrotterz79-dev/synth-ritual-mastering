@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_dsp/juce_dsp.h>
 #include <atomic>
+#include "EqModule.h"
 
 class SynthRitualMasteringProcessor : public juce::AudioProcessor
 {
@@ -39,12 +40,8 @@ public:
     std::atomic<float> limGainReduction{0.0f};
 
 private:
-    // Cadena de EQ: Low Shelf + Peaking + High Shelf
-    juce::dsp::ProcessorChain<
-        juce::dsp::IIR::Filter<float>,
-        juce::dsp::IIR::Filter<float>,
-        juce::dsp::IIR::Filter<float>
-    > eqChain;
+    // NUEVO: Módulo de EQ (antes era eqChain directamente)
+    EqModule eqModule;
 
     // Limitador
     juce::dsp::Limiter<float> limiter;
