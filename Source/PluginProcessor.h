@@ -33,6 +33,7 @@ public:
     void setStateInformation(const void* data, int sizeInBytes) override;
 
     juce::AudioProcessorValueTreeState parameters;
+    SpectrumAnalyzerModule spectrumAnalyzer;
 
     // Variables atómicas para la UI (medidores)
     std::atomic<float> outputLevelLeft{0.0f};
@@ -52,9 +53,7 @@ private:
 
     // Envelope del compresor
     float compEnvelope;
-
-    // NUEVO: Analizador de espectro
-    SpectrumAnalyzerModule spectrumAnalyzer;
+    
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SynthRitualMasteringProcessor)
 };
