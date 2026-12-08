@@ -5,7 +5,8 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     : AudioProcessorEditor (&p), processorRef (p),
       tabbedComp(juce::TabbedButtonBar::TabsAtTop),
       levelMeter(p),
-      eqVisualizer(p.parameters)
+      eqVisualizer(p.parameters),
+      spectrumAnalyzerComponent(p.spectrumAnalyzer)   // <-- AÑADIDO
 {
     setLookAndFeel(&customLookAndFeel);
     setSize (1000, 600);
@@ -196,6 +197,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     limiterPanel.addAndMakeVisible(truePeakValue);
 
     addAndMakeVisible(levelMeter);
+    addAndMakeVisible(spectrumAnalyzerComponent);
 }
 
 SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
@@ -292,4 +294,9 @@ void SynthRitualMasteringEditor::resized()
         levelMeter.setBounds(footerArea.removeFromRight(300).reduced(5, 5));
     else
         levelMeter.setBounds(0, 0, 0, 0);
+
+    // Posicionar Spectrum Analyzer en la parte inferior
+    auto spectrumArea = getLocalBounds().removeFromBottom(120); // 120px de alto
+    spectrumArea.removeFromTop(30); // Dejar espacio para el footer
+    spectrumAnalyzerComponent.setBounds(spectrumArea);
 }

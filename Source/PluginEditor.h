@@ -3,6 +3,7 @@
 #include "PluginProcessor.h"
 #include "CustomLookAndFeel.h"
 #include <juce_gui_basics/juce_gui_basics.h>
+#include "SpectrumAnalyzerComponent.h"
 
 // ============================================================================
 // CLASES AUXILIARES
@@ -283,6 +284,8 @@ private:
     juce::Label headerLabel;
     juce::TextButton activeButton;
     LevelMeter levelMeter;
+    // NUEVO: Componente del Spectrum Analyzer
+    SpectrumAnalyzerComponent spectrumAnalyzerComponent;
 
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> activeAttachment;
 
