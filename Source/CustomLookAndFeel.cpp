@@ -200,19 +200,30 @@ void CustomLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics
         iconName = "EQ";
     }
 
-    // Dibujar icono (a la izquierda)
+    // CORREGIDO: Centrar icono + texto juntos
     float iconSize = 16.0f;
-    float iconX = 12.0f;
-    float iconY = (area.getHeight() - iconSize) * 0.5f;
-    drawIcon(g, iconName, iconX, iconY, iconSize);
-
+    float spacing = 8.0f;
+    
+    // Calcular ancho del texto
+    g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
+    float textWidth = g.getCurrentFont().getStringWidth(buttonText);
+    
+    // Ancho total del contenido (icono + espacio + texto)
+    float contentWidth = iconSize + spacing + textWidth;
+    
+    // Posición X para centrar el contenido
+    float startX = (area.getWidth() - contentWidth) * 0.5f;
+    float centerY = (area.getHeight() - iconSize) * 0.5f;
+    
+    // Dibujar icono
+    drawIcon(g, iconName, startX, centerY, iconSize);
+    
     // Dibujar texto (a la derecha del icono)
     g.setColour(isSelected ? juce::Colours::white : juce::Colour(0xFF888888));
-    g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
-    
-    // CORREGIDO: Usar withTrimmedLeft para dejar espacio al icono
-    auto textArea = area.withTrimmedLeft(iconSize + 15.0f);
-    g.drawText(buttonText, textArea, juce::Justification::centredLeft);
+    float textX = startX + iconSize + spacing;
+    g.drawText(buttonText, 
+               juce::Rectangle<float>(textX, area.getY(), textWidth, area.getHeight()),
+               juce::Justification::centredLeft);
     
     // Línea de color debajo de la pestaña activa
     if (isSelected)
