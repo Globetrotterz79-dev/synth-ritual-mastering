@@ -4,6 +4,10 @@
 #include "CustomLookAndFeel.h"
 #include <juce_gui_basics/juce_gui_basics.h>
 
+// ============================================================================
+// CLASES AUXILIARES
+// ============================================================================
+
 class SliderValueUpdater : public juce::Slider::Listener
 {
 public:
@@ -64,7 +68,9 @@ public:
     }
 };
 
-// Visualizador con curva de respuesta suave + escala de frecuencias en eje X
+// ============================================================================
+// VISUALIZADOR DE CURVA DE EQ (Con escala de frecuencias y rango ±24dB)
+// ============================================================================
 class EQVisualizer : public juce::Component, public juce::Timer
 {
 public:
@@ -78,7 +84,6 @@ public:
         if (bounds.getWidth() <= 0 || bounds.getHeight() <= 0)
             return;
 
-        // Dejar espacio abajo para la escala de frecuencias
         float freqAxisHeight = 20.0f;
         float graphArea = bounds.getHeight() - freqAxisHeight;
         juce::Rectangle<float> graphBounds(bounds.getX(), bounds.getY(), bounds.getWidth(), graphArea);
@@ -126,7 +131,7 @@ public:
         g.setColour(juce::Colour(0xFF333333));
         g.drawLine(leftPad, midY, bounds.getWidth() - rightPad, midY, 1.0f);
 
-        // Curva suave
+        // Curva suave (CORREGIDO: /24.0f para que no se salga de la pantalla)
         juce::Path curve;
         int steps = 240;
         for (int i = 0; i <= steps; ++i)
@@ -134,18 +139,18 @@ public:
             float x = leftPad + (usableW * i / steps);
             float f = xToFreq(x);
             float total = bell(f, lowF, lowG) + bell(f, midF, midG) + bell(f, highF, highG);
-            float y = midY - (total / 12.0f) * ampScale;
+            float y = midY - (total / 24.0f) * ampScale;
             if (i == 0) curve.startNewSubPath(x, y);
             else curve.lineTo(x, y);
         }
         g.setColour(juce::Colour(0xFF00D4FF));
         g.strokePath(curve, juce::PathStrokeType(2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-        // Puntos de corte + líneas punteadas
+        // Puntos de corte + líneas punteadas (CORREGIDO: /24.0f)
         const float dashes[] = { 2.0f, 2.0f };
         auto drawNode = [&](float f, float gain) {
             float x = freqToX(f);
-            float y = midY - (gain / 12.0f) * ampScale;
+            float y = midY - (gain / 24.0f) * ampScale;
             g.setColour(juce::Colour(0xFF444444));
             g.drawDashedLine(juce::Line<float>(x, 14.0f, x, graphArea - 14.0f), dashes, 2, 1.0f);
             g.setColour(juce::Colour(0xFF00D4FF));
@@ -157,8 +162,7 @@ public:
         drawNode(midF, midG);
         drawNode(highF, highG);
 
-        // ===== ESCALA DE FRECUENCIAS EN EJE X =====
-        // Frecuencias estándar de referencia
+        // Escala de frecuencias en eje X
         float freqMarkers[] = { 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000 };
         juce::String freqLabels[] = { "20", "50", "100", "200", "500", "1k", "2k", "5k", "10k", "20k" };
         
@@ -168,12 +172,8 @@ public:
         for (int i = 0; i < 10; ++i)
         {
             float x = freqToX(freqMarkers[i]);
-            
-            // Línea vertical sutil
             g.setColour(juce::Colour(0xFF2a2a2a));
             g.drawLine(x, graphArea - 5.0f, x, graphArea, 1.0f);
-            
-            // Texto de frecuencia
             g.setColour(juce::Colour(0xFF666666));
             g.drawText(freqLabels[i], 
                       juce::Rectangle<float>(x - 12.0f, graphArea + 2.0f, 24.0f, freqAxisHeight - 2.0f),
@@ -185,6 +185,9 @@ private:
     juce::AudioProcessorValueTreeState& parameters;
 };
 
+// ============================================================================
+// EDITOR PRINCIPAL
+// ============================================================================
 class SynthRitualMasteringEditor : public juce::AudioProcessorEditor
 {
 public:

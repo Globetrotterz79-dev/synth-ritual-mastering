@@ -90,20 +90,20 @@ void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samples
     // ===== EQ: cadena de 3 filtros IIR =====
     eqChain.prepare(spec);
     
-    // Low shelf
+    // Low shelf - Q más bajo para graves más pronunciados
     auto& lowFilter = eqChain.get<0>();
     lowFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
-        sampleRate, 100.0f, 0.707f, juce::Decibels::decibelsToGain(0.0f));
+        sampleRate, 100.0f, 0.5f, juce::Decibels::decibelsToGain(0.0f));
     
-    // Peaking (mid) - CORREGIDO: makePeakFilter en lugar de makePeaking
+    // Peaking (mid)
     auto& midFilter = eqChain.get<1>();
     midFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(
         sampleRate, 1152.0f, 1.0f, juce::Decibels::decibelsToGain(0.0f));
     
-    // High shelf
+    // High shelf - Q más bajo para agudos más pronunciados
     auto& highFilter = eqChain.get<2>();
     highFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
-        sampleRate, 7044.0f, 0.707f, juce::Decibels::decibelsToGain(0.0f));
+        sampleRate, 7044.0f, 0.5f, juce::Decibels::decibelsToGain(0.0f));
     
     // ===== Limiter =====
     limiter.prepare(spec);
@@ -169,10 +169,10 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     float highGainDB = highGainP ? highGainP->load() : 0.0f;
     float highFreq = highFreqP ? highFreqP->load() : 7044.0f;
     
-    // CORREGIDO: usar & en lugar de * y . en lugar de ->
+    // CORREGIDO: Q más bajo (0.5) para Low Shelf más pronunciado en graves
     auto& lowFilter = eqChain.get<0>();
     lowFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
-        sr, lowFreq, 0.707f, juce::Decibels::decibelsToGain(lowGainDB));
+        sr, lowFreq, 0.5f, juce::Decibels::decibelsToGain(lowGainDB));
     
     auto& midFilter = eqChain.get<1>();
     midFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(
@@ -180,7 +180,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     
     auto& highFilter = eqChain.get<2>();
     highFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
-        sr, highFreq, 0.707f, juce::Decibels::decibelsToGain(highGainDB));
+        sr, highFreq, 0.5f, juce::Decibels::decibelsToGain(highGainDB));
     
     juce::dsp::AudioBlock<float> block(buffer);
     juce::dsp::ProcessContextReplacing<float> context(block);
