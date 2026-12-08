@@ -35,26 +35,28 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFFFF006E), &limiterPanel, false);
     addAndMakeVisible(tabbedComp);
 
-    // TÍTULO + SUBTÍTULO DE SECCIÓN EQ
+    // ===== LAYOUT DE LA PESTAÑA EQ =====
+    // Título + subtítulo
     eqSectionTitle.setText("MULTIBAND DYNAMIC PRECISION EQ", juce::NotificationType::dontSendNotification);
     eqSectionTitle.setJustificationType(juce::Justification::centredLeft);
     eqSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
     eqSectionTitle.setColour(juce::Label::textColourId, juce::Colour(0xFF00D4FF));
-    addAndMakeVisible(eqSectionTitle);
+    eqPanel.addAndMakeVisible(eqSectionTitle);
 
     eqSectionSubtitle.setText("Clean Linear-Phase Filter Curves", juce::NotificationType::dontSendNotification);
     eqSectionSubtitle.setJustificationType(juce::Justification::centredLeft);
     eqSectionSubtitle.setFont(juce::Font(juce::FontOptions(11.0f)));
     eqSectionSubtitle.setColour(juce::Label::textColourId, juce::Colour(0xFF666666));
-    addAndMakeVisible(eqSectionSubtitle);
+    eqPanel.addAndMakeVisible(eqSectionSubtitle);
 
-    // VISUALIZADOR DE CURVA EQ
-    addAndMakeVisible(eqVisualizer);
+    // Panel del visualizador
+    eqPanel.addAndMakeVisible(eqVisualizerPanel);
+    eqPanel.addAndMakeVisible(eqVisualizer);
 
-    // PANEL REDONDEADO PARA LOS KNOBS
-    addAndMakeVisible(eqKnobsPanel);
+    // Panel de knobs
+    eqPanel.addAndMakeVisible(eqKnobsPanel);
 
-    // Función auxiliar para crear knobs con valor visible
+    // Función auxiliar para crear knobs
     auto createKnob = [this](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel, 
                              const juce::String& paramName, const juce::String& labelText,
                              const juce::String& valueSuffix)
@@ -88,105 +90,105 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
                           juce::NotificationType::dontSendNotification);
     };
 
-    // EQ - Añadir al editor principal (no al panel)
+    // EQ - Añadir al panel de knobs
     createKnob(lowGainSlider, lowGainLabel, lowGainValue, "lowGain", "LOW GAIN", " dB");
-    addAndMakeVisible(lowGainSlider);
-    addAndMakeVisible(lowGainLabel);
-    addAndMakeVisible(lowGainValue);
+    eqKnobsPanel.addAndMakeVisible(lowGainSlider);
+    eqKnobsPanel.addAndMakeVisible(lowGainLabel);
+    eqKnobsPanel.addAndMakeVisible(lowGainValue);
 
     createKnob(lowFreqSlider, lowFreqLabel, lowFreqValue, "lowFreq", "LOW FREQ", " Hz");
-    addAndMakeVisible(lowFreqSlider);
-    addAndMakeVisible(lowFreqLabel);
-    addAndMakeVisible(lowFreqValue);
+    eqKnobsPanel.addAndMakeVisible(lowFreqSlider);
+    eqKnobsPanel.addAndMakeVisible(lowFreqLabel);
+    eqKnobsPanel.addAndMakeVisible(lowFreqValue);
 
     createKnob(midGainSlider, midGainLabel, midGainValue, "midGain", "MID GAIN", " dB");
-    addAndMakeVisible(midGainSlider);
-    addAndMakeVisible(midGainLabel);
-    addAndMakeVisible(midGainValue);
+    eqKnobsPanel.addAndMakeVisible(midGainSlider);
+    eqKnobsPanel.addAndMakeVisible(midGainLabel);
+    eqKnobsPanel.addAndMakeVisible(midGainValue);
 
     createKnob(midFreqSlider, midFreqLabel, midFreqValue, "midFreq", "MID FREQ", " Hz");
-    addAndMakeVisible(midFreqSlider);
-    addAndMakeVisible(midFreqLabel);
-    addAndMakeVisible(midFreqValue);
+    eqKnobsPanel.addAndMakeVisible(midFreqSlider);
+    eqKnobsPanel.addAndMakeVisible(midFreqLabel);
+    eqKnobsPanel.addAndMakeVisible(midFreqValue);
 
     createKnob(highGainSlider, highGainLabel, highGainValue, "highGain", "HIGH GAIN", " dB");
-    addAndMakeVisible(highGainSlider);
-    addAndMakeVisible(highGainLabel);
-    addAndMakeVisible(highGainValue);
+    eqKnobsPanel.addAndMakeVisible(highGainSlider);
+    eqKnobsPanel.addAndMakeVisible(highGainLabel);
+    eqKnobsPanel.addAndMakeVisible(highGainValue);
 
     createKnob(highFreqSlider, highFreqLabel, highFreqValue, "highFreq", "HIGH FREQ", " Hz");
-    addAndMakeVisible(highFreqSlider);
-    addAndMakeVisible(highFreqLabel);
-    addAndMakeVisible(highFreqValue);
+    eqKnobsPanel.addAndMakeVisible(highFreqSlider);
+    eqKnobsPanel.addAndMakeVisible(highFreqLabel);
+    eqKnobsPanel.addAndMakeVisible(highFreqValue);
 
     // Imager
     createKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, "lowWidth", "LOW WIDTH", " %");
-    addAndMakeVisible(lowWidthSlider);
-    addAndMakeVisible(lowWidthLabel);
-    addAndMakeVisible(lowWidthValue);
+    imagerPanel.addAndMakeVisible(lowWidthSlider);
+    imagerPanel.addAndMakeVisible(lowWidthLabel);
+    imagerPanel.addAndMakeVisible(lowWidthValue);
 
     createKnob(midWidthSlider, midWidthLabel, midWidthValue, "midWidth", "MID WIDTH", " %");
-    addAndMakeVisible(midWidthSlider);
-    addAndMakeVisible(midWidthLabel);
-    addAndMakeVisible(midWidthValue);
+    imagerPanel.addAndMakeVisible(midWidthSlider);
+    imagerPanel.addAndMakeVisible(midWidthLabel);
+    imagerPanel.addAndMakeVisible(midWidthValue);
 
     createKnob(highWidthSlider, highWidthLabel, highWidthValue, "highWidth", "HIGH WIDTH", " %");
-    addAndMakeVisible(highWidthSlider);
-    addAndMakeVisible(highWidthLabel);
-    addAndMakeVisible(highWidthValue);
+    imagerPanel.addAndMakeVisible(highWidthSlider);
+    imagerPanel.addAndMakeVisible(highWidthLabel);
+    imagerPanel.addAndMakeVisible(highWidthValue);
 
     // Tape
     createKnob(tapeDriveSlider, tapeDriveLabel, tapeDriveValue, "tapeDrive", "TAPE DRIVE", " %");
-    addAndMakeVisible(tapeDriveSlider);
-    addAndMakeVisible(tapeDriveLabel);
-    addAndMakeVisible(tapeDriveValue);
+    tapePanel.addAndMakeVisible(tapeDriveSlider);
+    tapePanel.addAndMakeVisible(tapeDriveLabel);
+    tapePanel.addAndMakeVisible(tapeDriveValue);
 
     createKnob(warmthSlider, warmthLabel, warmthValue, "warmth", "WARMTH", " %");
-    addAndMakeVisible(warmthSlider);
-    addAndMakeVisible(warmthLabel);
-    addAndMakeVisible(warmthValue);
+    tapePanel.addAndMakeVisible(warmthSlider);
+    tapePanel.addAndMakeVisible(warmthLabel);
+    tapePanel.addAndMakeVisible(warmthValue);
 
     createKnob(dryWetSlider, dryWetLabel, dryWetValue, "dryWet", "DRY/WET", " %");
-    addAndMakeVisible(dryWetSlider);
-    addAndMakeVisible(dryWetLabel);
-    addAndMakeVisible(dryWetValue);
+    tapePanel.addAndMakeVisible(dryWetSlider);
+    tapePanel.addAndMakeVisible(dryWetLabel);
+    tapePanel.addAndMakeVisible(dryWetValue);
 
     // Compressor
     createKnob(thresholdSlider, thresholdLabel, thresholdValue, "threshold", "THRESHOLD", " dB");
-    addAndMakeVisible(thresholdSlider);
-    addAndMakeVisible(thresholdLabel);
-    addAndMakeVisible(thresholdValue);
+    compPanel.addAndMakeVisible(thresholdSlider);
+    compPanel.addAndMakeVisible(thresholdLabel);
+    compPanel.addAndMakeVisible(thresholdValue);
 
     createKnob(ratioSlider, ratioLabel, ratioValue, "ratio", "RATIO", " :1");
-    addAndMakeVisible(ratioSlider);
-    addAndMakeVisible(ratioLabel);
-    addAndMakeVisible(ratioValue);
+    compPanel.addAndMakeVisible(ratioSlider);
+    compPanel.addAndMakeVisible(ratioLabel);
+    compPanel.addAndMakeVisible(ratioValue);
 
     createKnob(attackSlider, attackLabel, attackValue, "attack", "ATTACK", " ms");
-    addAndMakeVisible(attackSlider);
-    addAndMakeVisible(attackLabel);
-    addAndMakeVisible(attackValue);
+    compPanel.addAndMakeVisible(attackSlider);
+    compPanel.addAndMakeVisible(attackLabel);
+    compPanel.addAndMakeVisible(attackValue);
 
     createKnob(releaseSlider, releaseLabel, releaseValue, "release", "RELEASE", " ms");
-    addAndMakeVisible(releaseSlider);
-    addAndMakeVisible(releaseLabel);
-    addAndMakeVisible(releaseValue);
+    compPanel.addAndMakeVisible(releaseSlider);
+    compPanel.addAndMakeVisible(releaseLabel);
+    compPanel.addAndMakeVisible(releaseValue);
 
     createKnob(makeupSlider, makeupLabel, makeupValue, "makeup", "MAKEUP GAIN", " dB");
-    addAndMakeVisible(makeupSlider);
-    addAndMakeVisible(makeupLabel);
-    addAndMakeVisible(makeupValue);
+    compPanel.addAndMakeVisible(makeupSlider);
+    compPanel.addAndMakeVisible(makeupLabel);
+    compPanel.addAndMakeVisible(makeupValue);
 
     // Limiter
     createKnob(inputGainSlider, inputGainLabel, inputGainValue, "inputGain", "INPUT GAIN", " dB");
-    addAndMakeVisible(inputGainSlider);
-    addAndMakeVisible(inputGainLabel);
-    addAndMakeVisible(inputGainValue);
+    limiterPanel.addAndMakeVisible(inputGainSlider);
+    limiterPanel.addAndMakeVisible(inputGainLabel);
+    limiterPanel.addAndMakeVisible(inputGainValue);
 
     createKnob(truePeakSlider, truePeakLabel, truePeakValue, "truePeak", "TRUE PEAK", " dB");
-    addAndMakeVisible(truePeakSlider);
-    addAndMakeVisible(truePeakLabel);
-    addAndMakeVisible(truePeakValue);
+    limiterPanel.addAndMakeVisible(truePeakSlider);
+    limiterPanel.addAndMakeVisible(truePeakLabel);
+    limiterPanel.addAndMakeVisible(truePeakValue);
 
     addAndMakeVisible(levelMeter);
 }
@@ -213,26 +215,27 @@ void SynthRitualMasteringEditor::resized()
 {
     auto bounds = getLocalBounds();
     
-    // Header
     auto headerArea = bounds.removeFromTop(50);
     headerLabel.setBounds(headerArea.removeFromLeft(400).reduced(10, 0));
     activeButton.setBounds(headerArea.removeFromRight(120).reduced(10, 10));
     
-    // Pestañas
     tabbedComp.setBounds(bounds);
 
-    // ===== LAYOUT DE LA PESTAÑA EQ (coordenadas absolutas) =====
-    // Título + subtítulo
-    eqSectionTitle.setBounds(20, 70, 360, 25);
-    eqSectionSubtitle.setBounds(385, 72, 400, 22);
+    // ===== LAYOUT DE LA PESTAÑA EQ =====
+    int panelW = eqPanel.getWidth();
+    int panelH = eqPanel.getHeight();
 
-    // Visualizador de curva
-    eqVisualizer.setBounds(20, 110, 960, 200);
+    eqSectionTitle.setBounds(20, 15, 360, 25);
+    eqSectionSubtitle.setBounds(385, 17, 400, 22);
 
-    // Panel redondeado de knobs
-    eqKnobsPanel.setBounds(20, 330, 960, 180);
+    // Panel del visualizador
+    eqVisualizerPanel.setBounds(20, 55, panelW - 40, 200);
+    eqVisualizer.setBounds(20, 55, panelW - 40, 200);
 
-    // ===== Posicionamiento de knobs =====
+    // Panel de knobs
+    eqKnobsPanel.setBounds(20, 275, panelW - 40, 180);
+
+    // Posicionamiento de knobs dentro del panel
     int knobSize = 80;
     int spacing = 30;
     int valueBoxHeight = 22;
@@ -245,9 +248,9 @@ void SynthRitualMasteringEditor::resized()
         valueLabel.setBounds(x + 10, y + knobSize + 22, knobSize - 20, valueBoxHeight);
     };
 
-    // EQ - dentro del panel redondeado (coordenadas absolutas)
-    int eqStartX = 70;
-    int eqStartY = 360;
+    // EQ - dentro del panel de knobs (coordenadas relativas al panel)
+    int eqStartX = 50;
+    int eqStartY = 30;
     positionKnob(lowGainSlider, lowGainLabel, lowGainValue, eqStartX, eqStartY);
     positionKnob(lowFreqSlider, lowFreqLabel, lowFreqValue, eqStartX + (knobSize + spacing), eqStartY);
     positionKnob(midGainSlider, midGainLabel, midGainValue, eqStartX + (knobSize + spacing) * 2, eqStartY);
@@ -256,22 +259,22 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(highFreqSlider, highFreqLabel, highFreqValue, eqStartX + (knobSize + spacing) * 5, eqStartY);
 
     // Imager
-    int imgStartX = 250;
-    int imgStartY = 150;
+    int imgStartX = 200;
+    int imgStartY = 100;
     positionKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, imgStartX, imgStartY);
     positionKnob(midWidthSlider, midWidthLabel, midWidthValue, imgStartX + (knobSize + spacing) * 2, imgStartY);
     positionKnob(highWidthSlider, highWidthLabel, highWidthValue, imgStartX + (knobSize + spacing) * 4, imgStartY);
 
     // Tape
-    int tapeStartX = 250;
-    int tapeStartY = 150;
+    int tapeStartX = 200;
+    int tapeStartY = 100;
     positionKnob(tapeDriveSlider, tapeDriveLabel, tapeDriveValue, tapeStartX, tapeStartY);
     positionKnob(warmthSlider, warmthLabel, warmthValue, tapeStartX + (knobSize + spacing) * 2, tapeStartY);
     positionKnob(dryWetSlider, dryWetLabel, dryWetValue, tapeStartX + (knobSize + spacing) * 4, tapeStartY);
 
     // Compressor
-    int compStartX = 150;
-    int compStartY = 150;
+    int compStartX = 100;
+    int compStartY = 100;
     positionKnob(thresholdSlider, thresholdLabel, thresholdValue, compStartX, compStartY);
     positionKnob(ratioSlider, ratioLabel, ratioValue, compStartX + (knobSize + spacing), compStartY);
     positionKnob(attackSlider, attackLabel, attackValue, compStartX + (knobSize + spacing) * 2, compStartY);
@@ -279,8 +282,8 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(makeupSlider, makeupLabel, makeupValue, compStartX + (knobSize + spacing) * 4, compStartY);
 
     // Limiter
-    int limStartX = 350;
-    int limStartY = 150;
+    int limStartX = 300;
+    int limStartY = 100;
     positionKnob(inputGainSlider, inputGainLabel, inputGainValue, limStartX, limStartY);
     positionKnob(truePeakSlider, truePeakLabel, truePeakValue, limStartX + (knobSize + spacing) * 2, limStartY);
 

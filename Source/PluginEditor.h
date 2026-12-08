@@ -4,7 +4,6 @@
 #include "CustomLookAndFeel.h"
 #include <juce_gui_basics/juce_gui_basics.h>
 
-// Helper class para actualizar labels cuando cambia el slider
 class SliderValueUpdater : public juce::Slider::Listener
 {
 public:
@@ -65,7 +64,6 @@ public:
     }
 };
 
-// Panel con bordes redondeados para agrupar controles
 class RoundedPanel : public juce::Component
 {
 public:
@@ -77,7 +75,7 @@ public:
     }
 };
 
-// NUEVO: Visualizador de la curva de EQ (línea + 3 puntos de corte)
+// Visualizador de curva de EQ con respuesta en frecuencia real
 class EQVisualizer : public juce::Component, public juce::Timer
 {
 public:
@@ -95,18 +93,16 @@ public:
         if (bounds.getWidth() <= 0 || bounds.getHeight() <= 0)
             return;
         
-        // Panel redondeado de fondo
+        // Fondo del panel
         g.setColour(juce::Colour(0xFF111111));
         g.fillRoundedRectangle(bounds, 10.0f);
         g.setColour(juce::Colour(0xFF222222));
         g.drawRoundedRectangle(bounds.reduced(0.5f), 10.0f, 1.0f);
         
-        // Línea horizontal central (la "línea de cero")
+        // Línea central (0 dB)
         float midY = bounds.getHeight() * 0.5f;
-        g.setColour(juce::Colour(0xFF00D4FF));
-        g.drawLine(12.0f, midY, bounds.getWidth() - 12.0f, midY, 2.0f);
         
-        // Convertir frecuencia a posición X (escala logarítmica 20Hz - 20kHz)
+        // Convertir frecuencia a posición X (escala logarítmica)
         auto freqToX = [bounds](float freq) -> float
         {
             float minLog = std::log10(20.0f);
@@ -116,33 +112,75 @@ public:
             return 20.0f + normalized * (bounds.getWidth() - 40.0f);
         };
         
-        // Leer frecuencias actuales (seguro: verificación nullptr)
-        auto* lowP  = parameters.getRawParameterValue("lowFreq");
-        auto* midP  = parameters.getRawParameterValue("midFreq");
-        auto* highP = parameters.getRawParameterValue("highFreq");
+        // Convertir ganancia dB a posición Y
+        auto gainToY = [bounds, midY](float gainDB) -> float
+        {
+            float maxGain = 12.0f;
+            float normalized = gainDB / maxGain;
+            return midY - (normalized * (bounds.getHeight() * 0.4f));
+        };
         
-        float lowFreq  = lowP  ? lowP->load()  : 100.0f;
-        float midFreq  = midP  ? midP->load()  : 1152.0f;
-        float highFreq = highP ? highP->load() : 7044.0f;
+        // Leer parámetros
+        auto* lowGainP = parameters.getRawParameterValue("lowGain");
+        auto* lowFreqP = parameters.getRawParameterValue("lowFreq");
+        auto* midGainP = parameters.getRawParameterValue("midGain");
+        auto* midFreqP = parameters.getRawParameterValue("midFreq");
+        auto* highGainP = parameters.getRawParameterValue("highGain");
+        auto* highFreqP = parameters.getRawParameterValue("highFreq");
         
+        float lowGain = lowGainP ? lowGainP->load() : 0.0f;
+        float lowFreq = lowFreqP ? lowFreqP->load() : 100.0f;
+        float midGain = midGainP ? midGainP->load() : 0.0f;
+        float midFreq = midFreqP ? midFreqP->load() : 1152.0f;
+        float highGain = highGainP ? highGainP->load() : 0.0f;
+        float highFreq = highFreqP ? highFreqP->load() : 7044.0f;
+        
+        // Dibujar la curva de respuesta en frecuencia
+        juce::Path curve;
+        float startX = 20.0f;
+        float startY = midY;
+        curve.startNewSubPath(startX, startY);
+        
+        // Punto 1: LOW FREQ con LOW GAIN
+        float x1 = freqToX(lowFreq);
+        float y1 = gainToY(lowGain);
+        curve.lineTo(x1, y1);
+        
+        // Punto 2: MID FREQ con MID GAIN
+        float x2 = freqToX(midFreq);
+        float y2 = gainToY(midGain);
+        curve.lineTo(x2, y2);
+        
+        // Punto 3: HIGH FREQ con HIGH GAIN
+        float x3 = freqToX(highFreq);
+        float y3 = gainToY(highGain);
+        curve.lineTo(x3, y3);
+        
+        // Volver a la línea base
+        curve.lineTo(bounds.getWidth() - 20.0f, midY);
+        
+        g.setColour(juce::Colour(0xFF00D4FF));
+        g.strokePath(curve, juce::PathStrokeType(2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        
+        // Dibujar puntos en las frecuencias de corte
         const float dashes[] = { 2.0f, 2.0f };
         
-        auto drawPoint = [&g, &bounds, midY, &dashes](float x)
+        auto drawPoint = [&g, &dashes](float x, float y)
         {
             // Línea punteada vertical
             g.setColour(juce::Colour(0xFF444444));
-            g.drawDashedLine(juce::Line<float>(x, 14.0f, x, bounds.getHeight() - 14.0f),
-                             dashes, 2, 1.0f);
-            // Punto azul con borde blanco
+            g.drawDashedLine(juce::Line<float>(x, 14.0f, x, 186.0f), dashes, 2, 1.0f);
+            
+            // Punto azul
             g.setColour(juce::Colour(0xFF00D4FF));
-            g.fillEllipse(x - 5.0f, midY - 5.0f, 10.0f, 10.0f);
+            g.fillEllipse(x - 5.0f, y - 5.0f, 10.0f, 10.0f);
             g.setColour(juce::Colour(0xFFFFFFFF));
-            g.drawEllipse(x - 5.0f, midY - 5.0f, 10.0f, 10.0f, 1.0f);
+            g.drawEllipse(x - 5.0f, y - 5.0f, 10.0f, 10.0f, 1.0f);
         };
         
-        drawPoint(freqToX(lowFreq));
-        drawPoint(freqToX(midFreq));
-        drawPoint(freqToX(highFreq));
+        drawPoint(x1, y1);
+        drawPoint(x2, y2);
+        drawPoint(x3, y3);
     }
 
 private:
@@ -165,11 +203,11 @@ private:
     juce::TabbedComponent tabbedComp;
     DarkPanel eqPanel, imagerPanel, tapePanel, compPanel, limiterPanel;
     
-    // Título y subtítulo de la sección EQ
     juce::Label eqSectionTitle;
     juce::Label eqSectionSubtitle;
+    RoundedPanel eqVisualizerPanel;
     RoundedPanel eqKnobsPanel;
-    EQVisualizer eqVisualizer;   // NUEVO
+    EQVisualizer eqVisualizer;
     
     juce::Label headerLabel;
     juce::TextButton activeButton;
