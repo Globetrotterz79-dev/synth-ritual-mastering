@@ -273,6 +273,9 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     juce::dsp::AudioBlock<float> limiterBlock(buffer);
     juce::dsp::ProcessContextReplacing<float> limiterContext(limiterBlock);
     limiter.process(limiterContext);
+
+    // ===== 7. SPECTRUM ANALYZER (Al final de la cadena) =====
+    spectrumAnalyzer.process(buffer);
     
     // ===== MEDIDORES DE NIVEL =====
     float maxL = 0.0f, maxR = 0.0f;

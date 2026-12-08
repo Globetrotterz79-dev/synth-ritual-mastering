@@ -4,6 +4,7 @@
 #include <juce_dsp/juce_dsp.h>
 #include <atomic>
 #include "EqModule.h"
+#include "SpectrumAnalyzerModule.h"
 
 class SynthRitualMasteringProcessor : public juce::AudioProcessor
 {
@@ -51,6 +52,9 @@ private:
 
     // Envelope del compresor
     float compEnvelope;
+
+    // NUEVO: Analizador de espectro
+    SpectrumAnalyzerModule spectrumAnalyzer;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SynthRitualMasteringProcessor)
 };

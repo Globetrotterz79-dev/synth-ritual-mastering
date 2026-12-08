@@ -32,6 +32,7 @@ target_sources(SynthRitualMastering
         Source/PluginEditor.cpp
         Source/CustomLookAndFeel.cpp
         Source/EqModule.cpp
+        Source/SpectrumAnalyzerModule.cpp
 )
 
 target_link_libraries(SynthRitualMastering
