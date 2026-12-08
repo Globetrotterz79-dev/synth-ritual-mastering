@@ -35,8 +35,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFFFF006E), &limiterPanel, false);
     addAndMakeVisible(tabbedComp);
 
-    // ===== LAYOUT DE LA PESTAÑA EQ =====
-    // Título + subtítulo
+    // ===== EQ: título, subtítulo, visualizador, panel de knobs =====
     eqSectionTitle.setText("MULTIBAND DYNAMIC PRECISION EQ", juce::NotificationType::dontSendNotification);
     eqSectionTitle.setJustificationType(juce::Justification::centredLeft);
     eqSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
@@ -49,48 +48,43 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     eqSectionSubtitle.setColour(juce::Label::textColourId, juce::Colour(0xFF666666));
     eqPanel.addAndMakeVisible(eqSectionSubtitle);
 
-    // Panel del visualizador
-    eqPanel.addAndMakeVisible(eqVisualizerPanel);
     eqPanel.addAndMakeVisible(eqVisualizer);
-
-    // Panel de knobs
     eqPanel.addAndMakeVisible(eqKnobsPanel);
 
     // Función auxiliar para crear knobs
-    auto createKnob = [this](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel, 
+    auto createKnob = [this](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel,
                              const juce::String& paramName, const juce::String& labelText,
                              const juce::String& valueSuffix)
     {
         slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
         slider.setRotaryParameters(juce::degreesToRadians(135.0f), juce::degreesToRadians(405.0f), true);
         slider.setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
-        
         slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF00D4FF));
         slider.setColour(juce::Slider::thumbColourId, juce::Colour(0xFFFFFFFF));
-        
+
         nameLabel.setText(labelText, juce::NotificationType::dontSendNotification);
         nameLabel.setJustificationType(juce::Justification::centred);
         nameLabel.setColour(juce::Label::textColourId, juce::Colour(0xFF888888));
         nameLabel.setFont(juce::Font(juce::FontOptions(9.0f, juce::Font::bold)));
-        
+
         valueLabel.setJustificationType(juce::Justification::centred);
         valueLabel.setColour(juce::Label::textColourId, juce::Colour(0xFFFFFFFF));
         valueLabel.setColour(juce::Label::backgroundColourId, juce::Colour(0xFF111111));
         valueLabel.setColour(juce::Label::outlineColourId, juce::Colour(0xFF333333));
         valueLabel.setFont(juce::Font(juce::FontOptions(10.0f)));
         valueLabel.setOpaque(true);
-        
+
         attachments.push_back(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.parameters, paramName, slider));
-        
+
         auto updater = std::make_unique<SliderValueUpdater>(valueLabel, valueSuffix);
         slider.addListener(updater.get());
         valueUpdaters.push_back(std::move(updater));
-        
+
         valueLabel.setText(slider.getTextFromValue(slider.getValue()) + valueSuffix,
                           juce::NotificationType::dontSendNotification);
     };
 
-    // EQ - Añadir al panel de knobs
+    // EQ
     createKnob(lowGainSlider, lowGainLabel, lowGainValue, "lowGain", "LOW GAIN", " dB");
     eqKnobsPanel.addAndMakeVisible(lowGainSlider);
     eqKnobsPanel.addAndMakeVisible(lowGainLabel);
@@ -201,7 +195,6 @@ SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
 void SynthRitualMasteringEditor::paint (juce::Graphics& g)
 {
     g.fillAll(juce::Colour(0xFF0a0a0a));
-    
     auto footerArea = getLocalBounds().removeFromBottom(30);
     g.setColour(juce::Colour(0xFF1a1a1a));
     g.fillRect(footerArea);
@@ -214,41 +207,37 @@ void SynthRitualMasteringEditor::paint (juce::Graphics& g)
 void SynthRitualMasteringEditor::resized()
 {
     auto bounds = getLocalBounds();
-    
     auto headerArea = bounds.removeFromTop(50);
     headerLabel.setBounds(headerArea.removeFromLeft(400).reduced(10, 0));
     activeButton.setBounds(headerArea.removeFromRight(120).reduced(10, 10));
-    
     tabbedComp.setBounds(bounds);
 
-    // ===== LAYOUT DE LA PESTAÑA EQ =====
-    int panelW = eqPanel.getWidth();
-    int panelH = eqPanel.getHeight();
+    // ===== FIX: usar tabbedComp (fiable) en lugar de eqPanel.getWidth() =====
+    int contentW = tabbedComp.getWidth();
+    int contentH = tabbedComp.getHeight() - 35; // altura aprox. de la barra de tabs
 
     eqSectionTitle.setBounds(20, 15, 360, 25);
-    eqSectionSubtitle.setBounds(385, 17, 400, 22);
+    eqSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 420), 22);
 
-    // Panel del visualizador
-    eqVisualizerPanel.setBounds(20, 55, panelW - 40, 200);
-    eqVisualizer.setBounds(20, 55, panelW - 40, 200);
+    eqVisualizer.setBounds(20, 50, juce::jmax(0, contentW - 40), 200);
 
-    // Panel de knobs
-    eqKnobsPanel.setBounds(20, 275, panelW - 40, 180);
+    int knobsTop = 270;
+    int knobsH = juce::jmax(150, contentH - knobsTop - 10);
+    eqKnobsPanel.setBounds(20, knobsTop, juce::jmax(0, contentW - 40), knobsH);
 
-    // Posicionamiento de knobs dentro del panel
+    // ===== Posicionamiento de knobs (relativo a eqKnobsPanel) =====
     int knobSize = 80;
     int spacing = 30;
     int valueBoxHeight = 22;
-    
-    auto positionKnob = [knobSize, spacing, valueBoxHeight](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel,
-                                                            int x, int y)
+
+    auto positionKnob = [knobSize, valueBoxHeight](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel,
+                                                   int x, int y)
     {
         slider.setBounds(x, y, knobSize, knobSize);
         nameLabel.setBounds(x, y + knobSize + 5, knobSize, 15);
         valueLabel.setBounds(x + 10, y + knobSize + 22, knobSize - 20, valueBoxHeight);
     };
 
-    // EQ - dentro del panel de knobs (coordenadas relativas al panel)
     int eqStartX = 50;
     int eqStartY = 30;
     positionKnob(lowGainSlider, lowGainLabel, lowGainValue, eqStartX, eqStartY);
@@ -287,7 +276,6 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(inputGainSlider, inputGainLabel, inputGainValue, limStartX, limStartY);
     positionKnob(truePeakSlider, truePeakLabel, truePeakValue, limStartX + (knobSize + spacing) * 2, limStartY);
 
-    // Level Meter en footer
     auto footerArea = getLocalBounds().removeFromBottom(30);
     if (footerArea.getWidth() > 310 && footerArea.getHeight() > 10)
         levelMeter.setBounds(footerArea.removeFromRight(300).reduced(5, 5));

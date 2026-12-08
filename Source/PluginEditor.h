@@ -24,29 +24,21 @@ private:
 class LevelMeter : public juce::Component, public juce::Timer
 {
 public:
-    LevelMeter(SynthRitualMasteringProcessor& p) : proc(p) 
-    { 
-        startTimerHz(30);
-    }
-    
+    LevelMeter(SynthRitualMasteringProcessor& p) : proc(p) { startTimerHz(30); }
     ~LevelMeter() override { stopTimer(); }
     void timerCallback() override { repaint(); }
-    
+
     void paint(juce::Graphics& g) override
     {
         auto bounds = getLocalBounds().toFloat();
         float levelL = proc.outputLevelLeft.load();
         float levelR = proc.outputLevelRight.load();
-        
         float widthL = juce::jlimit(0.0f, 1.0f, juce::jmap(levelL, -60.0f, 0.0f, 0.0f, 1.0f));
         float widthR = juce::jlimit(0.0f, 1.0f, juce::jmap(levelR, -60.0f, 0.0f, 0.0f, 1.0f));
-        
         g.setColour(juce::Colour(0xFF111111));
         g.fillRect(bounds);
-        
         g.setColour(juce::Colour(0xFF00D4FF));
         g.fillRect(0.0f, 0.0f, bounds.getWidth() * widthL, bounds.getHeight() / 2.0f);
-        
         g.setColour(juce::Colour(0xFFFF006E));
         g.fillRect(0.0f, bounds.getHeight() / 2.0f, bounds.getWidth() * widthR, bounds.getHeight() / 2.0f);
     }
@@ -58,10 +50,7 @@ private:
 class DarkPanel : public juce::Component
 {
 public:
-    void paint(juce::Graphics& g) override
-    {
-        g.fillAll(juce::Colour(0xFF0a0a0a));
-    }
+    void paint(juce::Graphics& g) override { g.fillAll(juce::Colour(0xFF0a0a0a)); }
 };
 
 class RoundedPanel : public juce::Component
@@ -75,112 +64,93 @@ public:
     }
 };
 
-// Visualizador de curva de EQ con respuesta en frecuencia real
+// Visualizador con curva de respuesta suave (suma de 3 bandas peaking)
 class EQVisualizer : public juce::Component, public juce::Timer
 {
 public:
-    EQVisualizer(juce::AudioProcessorValueTreeState& apvts) : parameters(apvts)
-    {
-        startTimerHz(30);
-    }
-    
+    EQVisualizer(juce::AudioProcessorValueTreeState& apvts) : parameters(apvts) { startTimerHz(30); }
     ~EQVisualizer() override { stopTimer(); }
     void timerCallback() override { repaint(); }
-    
+
     void paint(juce::Graphics& g) override
     {
         auto bounds = getLocalBounds().toFloat();
         if (bounds.getWidth() <= 0 || bounds.getHeight() <= 0)
             return;
-        
-        // Fondo del panel
+
         g.setColour(juce::Colour(0xFF111111));
         g.fillRoundedRectangle(bounds, 10.0f);
         g.setColour(juce::Colour(0xFF222222));
         g.drawRoundedRectangle(bounds.reduced(0.5f), 10.0f, 1.0f);
-        
-        // Línea central (0 dB)
+
         float midY = bounds.getHeight() * 0.5f;
-        
-        // Convertir frecuencia a posición X (escala logarítmica)
-        auto freqToX = [bounds](float freq) -> float
-        {
-            float minLog = std::log10(20.0f);
-            float maxLog = std::log10(20000.0f);
-            float freqLog = std::log10(juce::jlimit(20.0f, 20000.0f, freq));
-            float normalized = (freqLog - minLog) / (maxLog - minLog);
-            return 20.0f + normalized * (bounds.getWidth() - 40.0f);
+        float leftPad = 20.0f, rightPad = 20.0f;
+        float usableW = bounds.getWidth() - leftPad - rightPad;
+        float minLog = std::log10(20.0f), maxLog = std::log10(20000.0f);
+        float ampScale = bounds.getHeight() * 0.4f;
+
+        auto xToFreq = [&](float x) -> float {
+            float t = (x - leftPad) / usableW;
+            return std::pow(10.0f, minLog + t * (maxLog - minLog));
         };
-        
-        // Convertir ganancia dB a posición Y
-        auto gainToY = [bounds, midY](float gainDB) -> float
-        {
-            float maxGain = 12.0f;
-            float normalized = gainDB / maxGain;
-            return midY - (normalized * (bounds.getHeight() * 0.4f));
+        auto freqToX = [&](float f) -> float {
+            float t = (std::log10(juce::jlimit(20.0f, 20000.0f, f)) - minLog) / (maxLog - minLog);
+            return leftPad + t * usableW;
         };
-        
-        // Leer parámetros
-        auto* lowGainP = parameters.getRawParameterValue("lowGain");
-        auto* lowFreqP = parameters.getRawParameterValue("lowFreq");
-        auto* midGainP = parameters.getRawParameterValue("midGain");
-        auto* midFreqP = parameters.getRawParameterValue("midFreq");
-        auto* highGainP = parameters.getRawParameterValue("highGain");
-        auto* highFreqP = parameters.getRawParameterValue("highFreq");
-        
-        float lowGain = lowGainP ? lowGainP->load() : 0.0f;
-        float lowFreq = lowFreqP ? lowFreqP->load() : 100.0f;
-        float midGain = midGainP ? midGainP->load() : 0.0f;
-        float midFreq = midFreqP ? midFreqP->load() : 1152.0f;
-        float highGain = highGainP ? highGainP->load() : 0.0f;
-        float highFreq = highFreqP ? highFreqP->load() : 7044.0f;
-        
-        // Dibujar la curva de respuesta en frecuencia
+
+        auto* pLowG  = parameters.getRawParameterValue("lowGain");
+        auto* pLowF  = parameters.getRawParameterValue("lowFreq");
+        auto* pMidG  = parameters.getRawParameterValue("midGain");
+        auto* pMidF  = parameters.getRawParameterValue("midFreq");
+        auto* pHighG = parameters.getRawParameterValue("highGain");
+        auto* pHighF = parameters.getRawParameterValue("highFreq");
+
+        float lowG  = pLowG  ? pLowG->load()  : 0.0f;
+        float lowF  = pLowF  ? pLowF->load()  : 100.0f;
+        float midG  = pMidG  ? pMidG->load()  : 0.0f;
+        float midF  = pMidF  ? pMidF->load()  : 1152.0f;
+        float highG = pHighG ? pHighG->load() : 0.0f;
+        float highF = pHighF ? pHighF->load() : 7044.0f;
+
+        auto bell = [](float freq, float center, float gain) -> float {
+            float ratio = std::log2(freq / center);
+            return gain * std::exp(-(ratio * ratio) / 2.0f);
+        };
+
+        // Línea de referencia 0 dB
+        g.setColour(juce::Colour(0xFF333333));
+        g.drawLine(leftPad, midY, bounds.getWidth() - rightPad, midY, 1.0f);
+
+        // Curva suave
         juce::Path curve;
-        float startX = 20.0f;
-        float startY = midY;
-        curve.startNewSubPath(startX, startY);
-        
-        // Punto 1: LOW FREQ con LOW GAIN
-        float x1 = freqToX(lowFreq);
-        float y1 = gainToY(lowGain);
-        curve.lineTo(x1, y1);
-        
-        // Punto 2: MID FREQ con MID GAIN
-        float x2 = freqToX(midFreq);
-        float y2 = gainToY(midGain);
-        curve.lineTo(x2, y2);
-        
-        // Punto 3: HIGH FREQ con HIGH GAIN
-        float x3 = freqToX(highFreq);
-        float y3 = gainToY(highGain);
-        curve.lineTo(x3, y3);
-        
-        // Volver a la línea base
-        curve.lineTo(bounds.getWidth() - 20.0f, midY);
-        
+        int steps = 240;
+        for (int i = 0; i <= steps; ++i)
+        {
+            float x = leftPad + (usableW * i / steps);
+            float f = xToFreq(x);
+            float total = bell(f, lowF, lowG) + bell(f, midF, midG) + bell(f, highF, highG);
+            float y = midY - (total / 12.0f) * ampScale;
+            if (i == 0) curve.startNewSubPath(x, y);
+            else curve.lineTo(x, y);
+        }
         g.setColour(juce::Colour(0xFF00D4FF));
         g.strokePath(curve, juce::PathStrokeType(2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        
-        // Dibujar puntos en las frecuencias de corte
+
+        // Puntos de corte + líneas punteadas
         const float dashes[] = { 2.0f, 2.0f };
-        
-        auto drawPoint = [&g, &dashes](float x, float y)
-        {
-            // Línea punteada vertical
+        auto drawNode = [&](float f, float gain) {
+            float x = freqToX(f);
+            float y = midY - (gain / 12.0f) * ampScale;
             g.setColour(juce::Colour(0xFF444444));
-            g.drawDashedLine(juce::Line<float>(x, 14.0f, x, 186.0f), dashes, 2, 1.0f);
-            
-            // Punto azul
+            g.drawDashedLine(juce::Line<float>(x, 14.0f, x, bounds.getHeight() - 14.0f), dashes, 2, 1.0f);
             g.setColour(juce::Colour(0xFF00D4FF));
             g.fillEllipse(x - 5.0f, y - 5.0f, 10.0f, 10.0f);
             g.setColour(juce::Colour(0xFFFFFFFF));
             g.drawEllipse(x - 5.0f, y - 5.0f, 10.0f, 10.0f, 1.0f);
         };
-        
-        drawPoint(x1, y1);
-        drawPoint(x2, y2);
-        drawPoint(x3, y3);
+        drawNode(lowF, lowG);
+        drawNode(midF, midG);
+        drawNode(highF, highG);
     }
 
 private:
@@ -202,13 +172,12 @@ private:
 
     juce::TabbedComponent tabbedComp;
     DarkPanel eqPanel, imagerPanel, tapePanel, compPanel, limiterPanel;
-    
+
     juce::Label eqSectionTitle;
     juce::Label eqSectionSubtitle;
-    RoundedPanel eqVisualizerPanel;
     RoundedPanel eqKnobsPanel;
     EQVisualizer eqVisualizer;
-    
+
     juce::Label headerLabel;
     juce::TextButton activeButton;
     LevelMeter levelMeter;
@@ -239,7 +208,7 @@ private:
     juce::Slider inputGainSlider, truePeakSlider;
     juce::Label inputGainLabel, truePeakLabel;
     juce::Label inputGainValue, truePeakValue;
-    
+
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> attachments;
     std::vector<std::unique_ptr<SliderValueUpdater>> valueUpdaters;
 
