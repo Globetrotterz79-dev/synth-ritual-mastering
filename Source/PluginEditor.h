@@ -68,9 +68,7 @@ public:
     }
 };
 
-// ============================================================================
-// VISUALIZADOR DE CURVA DE EQ (INTERACTIVO - Puntos arrastrables)
-// ============================================================================
+// Visualizador con curva de respuesta suave + escala de frecuencias + clamp para evitar desbordamiento
 class EQVisualizer : public juce::Component, public juce::Timer
 {
 public:
@@ -105,7 +103,9 @@ public:
             return leftPad + t * usableW;
         };
         auto gainToY = [&](float gain) -> float {
-            return midY - (gain / 24.0f) * ampScale;
+            // CLAMP: limitar la ganancia a ±24 dB para que nunca se salga de la pantalla
+            float clampedGain = juce::jlimit(-24.0f, 24.0f, gain);
+            return midY - (clampedGain / 24.0f) * ampScale;
         };
 
         auto getVal = [&](const juce::String& id, float def) -> float {
@@ -133,18 +133,18 @@ public:
             float x = leftPad + (usableW * i / 240.0f);
             float f = xToFreq(x);
             float total = bell(f, lowF, lowG) + bell(f, midF, midG) + bell(f, highF, highG);
-            float y = gainToY(total);
+            float y = gainToY(total);  // Ahora con clamp integrado
             if (i == 0) curve.startNewSubPath(x, y);
             else curve.lineTo(x, y);
         }
         g.setColour(juce::Colour(0xFF00D4FF));
         g.strokePath(curve, juce::PathStrokeType(2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-        // Puntos
+        // Puntos (también con clamp)
         const float dashes[] = { 2.0f, 2.0f };
         auto drawNode = [&](float f, float gain) {
             float x = freqToX(f);
-            float y = gainToY(gain);
+            float y = gainToY(gain);  // Ahora con clamp integrado
             g.setColour(juce::Colour(0xFF444444));
             g.drawDashedLine(juce::Line<float>(x, 14.0f, x, graphArea - 14.0f), dashes, 2, 1.0f);
             g.setColour(juce::Colour(0xFF00D4FF));
@@ -189,7 +189,10 @@ public:
             float t = (std::log10(juce::jlimit(20.0f, 20000.0f, f)) - minLog) / (maxLog - minLog);
             return leftPad + t * usableW;
         };
-        auto gainToY = [&](float gain) -> float { return midY - (gain / 24.0f) * ampScale; };
+        auto gainToY = [&](float gain) -> float {
+            float clampedGain = juce::jlimit(-24.0f, 24.0f, gain);
+            return midY - (clampedGain / 24.0f) * ampScale;
+        };
 
         float lowF = getVal("lowFreq", 100.0f), lowG = getVal("lowGain", 0.0f);
         float midF = getVal("midFreq", 1152.0f), midG = getVal("midGain", 0.0f);
@@ -246,7 +249,7 @@ public:
 
 private:
     juce::AudioProcessorValueTreeState& parameters;
-    int draggedNode = -1; // 0=Low, 1=Mid, 2=High
+    int draggedNode = -1;
 };
 
 // ============================================================================
