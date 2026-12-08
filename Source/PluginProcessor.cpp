@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "PluginEditor.h"
 #include <juce_dsp/juce_dsp.h>
 
 // ============================================================================
@@ -22,7 +23,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     params.push_back(std::make_unique<juce::AudioParameterFloat>("highFreq", "High Freq", 
         juce::NormalisableRange<float>(5000.0f, 20000.0f, 1.0f), 7044.0f));
     
-    // Imager - Width 0% (mono) a 200% (ultra-stereo)
+    // Imager
     params.push_back(std::make_unique<juce::AudioParameterFloat>("lowWidth", "Low Width", 
         juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 100.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("midWidth", "Mid Width", 
@@ -30,7 +31,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     params.push_back(std::make_unique<juce::AudioParameterFloat>("highWidth", "High Width", 
         juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 100.0f));
     
-    // Tape - Drive 0-100%, Warmth 0-100%, Dry/Wet 0-100%
+    // Tape
     params.push_back(std::make_unique<juce::AudioParameterFloat>("tapeDrive", "Tape Drive", 
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 0.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("warmth", "Warmth", 
@@ -90,18 +91,18 @@ void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samples
     eqChain.prepare(spec);
     
     // Low shelf
-    auto* lowFilter = eqChain.get<0>();
-    lowFilter->coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
+    auto& lowFilter = eqChain.get<0>();
+    lowFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
         sampleRate, 100.0f, 0.707f, juce::Decibels::decibelsToGain(0.0f));
     
-    // Peaking (mid)
-    auto* midFilter = eqChain.get<1>();
-    midFilter->coefficients = juce::dsp::IIR::Coefficients<float>::makePeaking(
+    // Peaking (mid) - CORREGIDO: makePeakFilter en lugar de makePeaking
+    auto& midFilter = eqChain.get<1>();
+    midFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(
         sampleRate, 1152.0f, 1.0f, juce::Decibels::decibelsToGain(0.0f));
     
     // High shelf
-    auto* highFilter = eqChain.get<2>();
-    highFilter->coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
+    auto& highFilter = eqChain.get<2>();
+    highFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
         sampleRate, 7044.0f, 0.707f, juce::Decibels::decibelsToGain(0.0f));
     
     // ===== Limiter =====
@@ -135,11 +136,9 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     auto totalNumInputChannels = getTotalNumInputChannels();
     auto totalNumOutputChannels = getTotalNumOutputChannels();
     
-    // Limpiar canales de salida no usados
     for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
         buffer.clear(i, 0, buffer.getNumSamples());
     
-    // ===== BYPASS GLOBAL =====
     auto* activeParam = parameters.getRawParameterValue("active");
     bool isActive = activeParam ? (activeParam->load() > 0.5f) : true;
     
@@ -149,17 +148,13 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     const int numSamples = buffer.getNumSamples();
     const float sr = (float)getSampleRate();
     
-    // ========================================================================
-    // 1. INPUT GAIN
-    // ========================================================================
+    // ===== 1. INPUT GAIN =====
     auto* inputGainP = parameters.getRawParameterValue("inputGain");
     float inputGainDB = inputGainP ? inputGainP->load() : 0.0f;
     float inputGainLinear = juce::Decibels::decibelsToGain(inputGainDB);
     buffer.applyGain(inputGainLinear);
     
-    // ========================================================================
-    // 2. EQ MULTIBAND (Low Shelf + Peaking + High Shelf)
-    // ========================================================================
+    // ===== 2. EQ MULTIBAND =====
     auto* lowGainP = parameters.getRawParameterValue("lowGain");
     auto* lowFreqP = parameters.getRawParameterValue("lowFreq");
     auto* midGainP = parameters.getRawParameterValue("midGain");
@@ -174,22 +169,24 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     float highGainDB = highGainP ? highGainP->load() : 0.0f;
     float highFreq = highFreqP ? highFreqP->load() : 7044.0f;
     
-    // Actualizar coeficientes de los filtros
-    eqChain.get<0>()->coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
+    // CORREGIDO: usar & en lugar de * y . en lugar de ->
+    auto& lowFilter = eqChain.get<0>();
+    lowFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
         sr, lowFreq, 0.707f, juce::Decibels::decibelsToGain(lowGainDB));
-    eqChain.get<1>()->coefficients = juce::dsp::IIR::Coefficients<float>::makePeaking(
+    
+    auto& midFilter = eqChain.get<1>();
+    midFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(
         sr, midFreq, 1.0f, juce::Decibels::decibelsToGain(midGainDB));
-    eqChain.get<2>()->coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
+    
+    auto& highFilter = eqChain.get<2>();
+    highFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
         sr, highFreq, 0.707f, juce::Decibels::decibelsToGain(highGainDB));
     
-    // Procesar el EQ
     juce::dsp::AudioBlock<float> block(buffer);
     juce::dsp::ProcessContextReplacing<float> context(block);
     eqChain.process(context);
     
-    // ========================================================================
-    // 3. STEREO IMAGER (Mid-Side processing por bandas)
-    // ========================================================================
+    // ===== 3. STEREO IMAGER =====
     auto* lowWidthP = parameters.getRawParameterValue("lowWidth");
     auto* midWidthP = parameters.getRawParameterValue("midWidth");
     auto* highWidthP = parameters.getRawParameterValue("highWidth");
@@ -198,7 +195,6 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     float midWidth = midWidthP ? midWidthP->load() / 100.0f : 1.0f;
     float highWidth = highWidthP ? highWidthP->load() / 100.0f : 1.0f;
     
-    // Conversión Mid-Side simple (ancho global ponderado)
     float avgWidth = (lowWidth + midWidth + highWidth) / 3.0f;
     
     float* leftData = buffer.getWritePointer(0);
@@ -209,21 +205,16 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         float L = leftData[i];
         float R = rightData[i];
         
-        // Mid = (L+R)/2, Side = (L-R)/2
         float mid = (L + R) * 0.5f;
         float side = (L - R) * 0.5f;
         
-        // Aplicar width al side
         side *= avgWidth;
         
-        // Volver a L/R
         leftData[i] = mid + side;
         rightData[i] = mid - side;
     }
     
-    // ========================================================================
-    // 4. TAPE SATURATION (soft-clipping + warmth)
-    // ========================================================================
+    // ===== 4. TAPE SATURATION =====
     auto* tapeDriveP = parameters.getRawParameterValue("tapeDrive");
     auto* warmthP = parameters.getRawParameterValue("warmth");
     auto* dryWetP = parameters.getRawParameterValue("dryWet");
@@ -234,26 +225,22 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     
     if (drive > 0.01f)
     {
-        float driveAmount = 1.0f + drive * 5.0f; // 1x a 6x
+        float driveAmount = 1.0f + drive * 5.0f;
         
         for (int i = 0; i < numSamples; ++i)
         {
             float L = leftData[i] * driveAmount;
             float R = rightData[i] * driveAmount;
             
-            // Soft clipping con tanh (característica de cinta)
             float satL = std::tanh(L);
             float satR = std::tanh(R);
             
-            // Mezcla dry/wet
             leftData[i] = leftData[i] * (1.0f - dryWet) + satL * dryWet;
             rightData[i] = rightData[i] * (1.0f - dryWet) + satR * dryWet;
         }
     }
     
-    // ========================================================================
-    // 5. BUS COMPRESSOR (VCA-style con envelope follower)
-    // ========================================================================
+    // ===== 5. BUS COMPRESSOR =====
     auto* thresholdP = parameters.getRawParameterValue("threshold");
     auto* ratioP = parameters.getRawParameterValue("ratio");
     auto* attackP = parameters.getRawParameterValue("attack");
@@ -266,7 +253,6 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     float releaseMs = releaseP ? releaseP->load() : 250.0f;
     float makeupDB = makeupP ? makeupP->load() : 0.0f;
     
-    // Coeficientes del envelope
     float attackCoeff = 1.0f - std::exp(-1.0f / (sr * attackMs * 0.001f));
     float releaseCoeff = 1.0f - std::exp(-1.0f / (sr * releaseMs * 0.001f));
     float thresholdLinear = juce::Decibels::decibelsToGain(thresholdDB);
@@ -277,16 +263,13 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         float L = leftData[i];
         float R = rightData[i];
         
-        // Detectar nivel (peak de ambos canales)
         float level = std::max(std::abs(L), std::abs(R));
         
-        // Envelope follower
         if (level > compEnvelope)
             compEnvelope += attackCoeff * (level - compEnvelope);
         else
             compEnvelope += releaseCoeff * (level - compEnvelope);
         
-        // Calcular gain reduction
         float gr = 1.0f;
         if (compEnvelope > thresholdLinear)
         {
@@ -302,9 +285,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     compGainReduction.store(juce::Decibels::gainToDecibels(compEnvelope > 0.0001f ? 
         (1.0f / juce::jmax(0.001f, compEnvelope)) : 0.0f));
     
-    // ========================================================================
-    // 6. TRUE PEAK LIMITER
-    // ========================================================================
+    // ===== 6. TRUE PEAK LIMITER =====
     auto* truePeakP = parameters.getRawParameterValue("truePeak");
     float ceilingDB = truePeakP ? truePeakP->load() : -0.3f;
     
@@ -314,9 +295,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     juce::dsp::ProcessContextReplacing<float> limiterContext(limiterBlock);
     limiter.process(limiterContext);
     
-    // ========================================================================
-    // MEDIDORES DE NIVEL (para la UI)
-    // ========================================================================
+    // ===== MEDIDORES DE NIVEL =====
     float maxL = 0.0f, maxR = 0.0f;
     for (int i = 0; i < numSamples; ++i)
     {
@@ -327,9 +306,6 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     outputLevelRight.store(juce::Decibels::gainToDecibels(maxR, -60.0f));
 }
 
-// ============================================================================
-// OBTENER ESTADO DE PARÁMETROS
-// ============================================================================
 bool SynthRitualMasteringProcessor::hasEditor() const { return true; }
 
 juce::AudioProcessorEditor* SynthRitualMasteringProcessor::createEditor()

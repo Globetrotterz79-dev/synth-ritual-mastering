@@ -64,7 +64,7 @@ public:
     }
 };
 
-// Visualizador con curva de respuesta suave (suma de 3 bandas peaking)
+// Visualizador con curva de respuesta suave + escala de frecuencias en eje X
 class EQVisualizer : public juce::Component, public juce::Timer
 {
 public:
@@ -78,16 +78,21 @@ public:
         if (bounds.getWidth() <= 0 || bounds.getHeight() <= 0)
             return;
 
+        // Dejar espacio abajo para la escala de frecuencias
+        float freqAxisHeight = 20.0f;
+        float graphArea = bounds.getHeight() - freqAxisHeight;
+        juce::Rectangle<float> graphBounds(bounds.getX(), bounds.getY(), bounds.getWidth(), graphArea);
+
         g.setColour(juce::Colour(0xFF111111));
         g.fillRoundedRectangle(bounds, 10.0f);
         g.setColour(juce::Colour(0xFF222222));
         g.drawRoundedRectangle(bounds.reduced(0.5f), 10.0f, 1.0f);
 
-        float midY = bounds.getHeight() * 0.5f;
+        float midY = graphArea * 0.5f;
         float leftPad = 20.0f, rightPad = 20.0f;
         float usableW = bounds.getWidth() - leftPad - rightPad;
         float minLog = std::log10(20.0f), maxLog = std::log10(20000.0f);
-        float ampScale = bounds.getHeight() * 0.4f;
+        float ampScale = graphArea * 0.4f;
 
         auto xToFreq = [&](float x) -> float {
             float t = (x - leftPad) / usableW;
@@ -142,7 +147,7 @@ public:
             float x = freqToX(f);
             float y = midY - (gain / 12.0f) * ampScale;
             g.setColour(juce::Colour(0xFF444444));
-            g.drawDashedLine(juce::Line<float>(x, 14.0f, x, bounds.getHeight() - 14.0f), dashes, 2, 1.0f);
+            g.drawDashedLine(juce::Line<float>(x, 14.0f, x, graphArea - 14.0f), dashes, 2, 1.0f);
             g.setColour(juce::Colour(0xFF00D4FF));
             g.fillEllipse(x - 5.0f, y - 5.0f, 10.0f, 10.0f);
             g.setColour(juce::Colour(0xFFFFFFFF));
@@ -151,6 +156,29 @@ public:
         drawNode(lowF, lowG);
         drawNode(midF, midG);
         drawNode(highF, highG);
+
+        // ===== ESCALA DE FRECUENCIAS EN EJE X =====
+        // Frecuencias estándar de referencia
+        float freqMarkers[] = { 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000 };
+        juce::String freqLabels[] = { "20", "50", "100", "200", "500", "1k", "2k", "5k", "10k", "20k" };
+        
+        g.setFont(juce::Font(juce::FontOptions(9.0f)));
+        g.setColour(juce::Colour(0xFF555555));
+        
+        for (int i = 0; i < 10; ++i)
+        {
+            float x = freqToX(freqMarkers[i]);
+            
+            // Línea vertical sutil
+            g.setColour(juce::Colour(0xFF2a2a2a));
+            g.drawLine(x, graphArea - 5.0f, x, graphArea, 1.0f);
+            
+            // Texto de frecuencia
+            g.setColour(juce::Colour(0xFF666666));
+            g.drawText(freqLabels[i], 
+                      juce::Rectangle<float>(x - 12.0f, graphArea + 2.0f, 24.0f, freqAxisHeight - 2.0f),
+                      juce::Justification::centred);
+        }
     }
 
 private:
