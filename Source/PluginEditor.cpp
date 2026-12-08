@@ -48,12 +48,13 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     eqSectionSubtitle.setColour(juce::Label::textColourId, juce::Colour(0xFF666666));
     eqPanel.addAndMakeVisible(eqSectionSubtitle);
 
-    // NUEVO: Botón ACTIVE de la EQ
+    // Botón ACTIVE de la EQ
     eqActiveBtn.setButtonText("ACTIVE");
-    eqActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF00FF88));
+    // Los colores ahora los maneja mejor el LookAndFeel, pero los definimos por seguridad
+    eqActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
     eqActiveBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
-    eqActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF1a1a1a));
-    eqActiveBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xFF1a1a1a));
+    eqActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF00FF88));
+    eqActiveBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xFF222222));
     eqPanel.addAndMakeVisible(eqActiveBtn);
     eqActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "eqActive", eqActiveBtn);
 
@@ -227,8 +228,8 @@ void SynthRitualMasteringEditor::resized()
     eqSectionTitle.setBounds(20, 15, 360, 25);
     eqSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
     
-    // NUEVO: Posicionar botón ACTIVE de la EQ
-    eqActiveBtn.setBounds(contentW - 100, 10, 80, 30);
+    // Botón ACTIVE de la EQ (más grande y visible)
+    eqActiveBtn.setBounds(contentW - 110, 10, 90, 32);
 
     eqVisualizer.setBounds(20, 50, juce::jmax(0, contentW - 40), 200);
 
@@ -249,7 +250,14 @@ void SynthRitualMasteringEditor::resized()
         valueLabel.setBounds(x + 10, y + knobSize + 22, knobSize - 20, valueBoxHeight);
     };
 
-    int eqStartX = 50;
+    // --- ARREGLO DE DISTRIBUCIÓN ---
+    // Calculamos el ancho total que ocupan los 6 knobs + 5 espacios entre ellos
+    int totalKnobBlockWidth = (6 * knobSize) + (5 * spacing);
+    // Calculamos el punto de inicio X para que quede centrado en el panel
+    int panelWidth = eqKnobsPanel.getWidth();
+    int eqStartX = (panelWidth - totalKnobBlockWidth) / 2;
+    if (eqStartX < 10) eqStartX = 10; // Margen de seguridad mínimo
+
     int eqStartY = 30;
     positionKnob(lowGainSlider, lowGainLabel, lowGainValue, eqStartX, eqStartY);
     positionKnob(lowFreqSlider, lowFreqLabel, lowFreqValue, eqStartX + (knobSize + spacing), eqStartY);

@@ -23,24 +23,23 @@ void CustomLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
     if (radiusToUse <= 0.0f)
         return;
     
-    // USAR LOS ÁNGULOS DE JUCE (no forzar los nuestros)
     auto toAngle = rotaryStartAngle + sliderPos * (rotaryEndAngle - rotaryStartAngle);
     auto lineW = 3.5f;
     auto arcRadius = radiusToUse - lineW * 0.5f;
 
-    // Arco de fondo (gris medio, visible)
+    // Arco de fondo
     juce::Path backgroundArc;
     backgroundArc.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, rotaryStartAngle, rotaryEndAngle, true);
     g.setColour(juce::Colour(0xFF444444));
     g.strokePath(backgroundArc, juce::PathStrokeType(lineW, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-    // Arco de valor (color brillante)
+    // Arco de valor
     juce::Path valueArc;
     valueArc.addCentredArc(centre.x, centre.y, arcRadius, arcRadius, 0.0f, rotaryStartAngle, toAngle, true);
     g.setColour(slider.findColour(juce::Slider::rotarySliderFillColourId));
     g.strokePath(valueArc, juce::PathStrokeType(lineW, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-    // Indicador de posición (línea desde el centro hacia el borde)
+    // Indicador de posición
     auto indicatorLength = radiusToUse * 0.7f;
     auto indicatorX = centre.x + std::cos(toAngle) * indicatorLength;
     auto indicatorY = centre.y + std::sin(toAngle) * indicatorLength;
@@ -51,7 +50,7 @@ void CustomLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
     g.setColour(slider.findColour(juce::Slider::thumbColourId));
     g.strokePath(indicatorLine, juce::PathStrokeType(2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-    // Círculo central (perilla)
+    // Círculo central
     auto dotRadius = radiusToUse * 0.20f;
     g.setColour(juce::Colour(0xFF1a1a1a));
     g.fillEllipse(centre.x - dotRadius, centre.y - dotRadius, dotRadius * 2.0f, dotRadius * 2.0f);
@@ -59,22 +58,36 @@ void CustomLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
     g.drawEllipse(centre.x - dotRadius, centre.y - dotRadius, dotRadius * 2.0f, dotRadius * 2.0f, 1.5f);
 }
 
+// --- ARREGLO DEL BOTÓN ACTIVE ---
 void CustomLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
                                          bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown)
 {
     (void)shouldDrawButtonAsHighlighted;
     (void)shouldDrawButtonAsDown;
     
-    auto bounds = button.getLocalBounds().toFloat().reduced(4.0f);
+    auto bounds = button.getLocalBounds().toFloat().reduced(2.0f);
+    auto cornerSize = bounds.getHeight() / 2.0f; // Forma de píldora
     
     if (bounds.getWidth() <= 0 || bounds.getHeight() <= 0)
         return;
     
-    auto cornerSize = 6.0f;
-    g.setColour(button.getToggleState() ? juce::Colour(0xFF00FF88) : juce::Colour(0xFF333333));
-    g.fillRoundedRectangle(bounds, cornerSize);
-    g.setColour(juce::Colours::white);
-    g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
+    if (button.getToggleState())
+    {
+        // ESTADO ACTIVO: Fondo verde brillante, texto negro
+        g.setColour(juce::Colour(0xFF00FF88));
+        g.fillRoundedRectangle(bounds, cornerSize);
+        g.setColour(juce::Colour(0xFF000000));
+    }
+    else
+    {
+        // ESTADO INACTIVO: Fondo oscuro, borde gris, texto gris
+        g.setColour(juce::Colour(0xFF222222));
+        g.fillRoundedRectangle(bounds, cornerSize);
+        g.setColour(juce::Colour(0xFF888888));
+        g.drawRoundedRectangle(bounds, cornerSize, 1.0f);
+    }
+    
+    g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
     g.drawText(button.getButtonText(), bounds.toNearestInt(), juce::Justification::centred);
 }
 
