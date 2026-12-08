@@ -35,7 +35,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFFFF006E), &limiterPanel, false);
     addAndMakeVisible(tabbedComp);
 
-    // ===== EQ: título, subtítulo, visualizador, panel de knobs =====
+    // ===== EQ: título, subtítulo, botón ACTIVE, visualizador, panel de knobs =====
     eqSectionTitle.setText("MULTIBAND DYNAMIC PRECISION EQ", juce::NotificationType::dontSendNotification);
     eqSectionTitle.setJustificationType(juce::Justification::centredLeft);
     eqSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
@@ -47,6 +47,15 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     eqSectionSubtitle.setFont(juce::Font(juce::FontOptions(11.0f)));
     eqSectionSubtitle.setColour(juce::Label::textColourId, juce::Colour(0xFF666666));
     eqPanel.addAndMakeVisible(eqSectionSubtitle);
+
+    // NUEVO: Botón ACTIVE de la EQ
+    eqActiveBtn.setButtonText("ACTIVE");
+    eqActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF00FF88));
+    eqActiveBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
+    eqActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF1a1a1a));
+    eqActiveBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xFF1a1a1a));
+    eqPanel.addAndMakeVisible(eqActiveBtn);
+    eqActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "eqActive", eqActiveBtn);
 
     eqPanel.addAndMakeVisible(eqVisualizer);
     eqPanel.addAndMakeVisible(eqKnobsPanel);
@@ -212,12 +221,14 @@ void SynthRitualMasteringEditor::resized()
     activeButton.setBounds(headerArea.removeFromRight(120).reduced(10, 10));
     tabbedComp.setBounds(bounds);
 
-    // ===== FIX: usar tabbedComp (fiable) en lugar de eqPanel.getWidth() =====
     int contentW = tabbedComp.getWidth();
-    int contentH = tabbedComp.getHeight() - 35; // altura aprox. de la barra de tabs
+    int contentH = tabbedComp.getHeight() - 35;
 
     eqSectionTitle.setBounds(20, 15, 360, 25);
-    eqSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 420), 22);
+    eqSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
+    
+    // NUEVO: Posicionar botón ACTIVE de la EQ
+    eqActiveBtn.setBounds(contentW - 100, 10, 80, 30);
 
     eqVisualizer.setBounds(20, 50, juce::jmax(0, contentW - 40), 200);
 
@@ -225,7 +236,7 @@ void SynthRitualMasteringEditor::resized()
     int knobsH = juce::jmax(150, contentH - knobsTop - 10);
     eqKnobsPanel.setBounds(20, knobsTop, juce::jmax(0, contentW - 40), knobsH);
 
-    // ===== Posicionamiento de knobs (relativo a eqKnobsPanel) =====
+    // ===== Posicionamiento de knobs =====
     int knobSize = 80;
     int spacing = 30;
     int valueBoxHeight = 22;

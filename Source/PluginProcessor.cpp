@@ -59,6 +59,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     
     params.push_back(std::make_unique<juce::AudioParameterBool>("active", "Active", true));
     
+    // NUEVO: Botón activo específico para la EQ
+    params.push_back(std::make_unique<juce::AudioParameterBool>("eqActive", "EQ Active", true));
+    
     return { params.begin(), params.end() };
 }
 
@@ -148,43 +151,50 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     const int numSamples = buffer.getNumSamples();
     const float sr = (float)getSampleRate();
     
+    float* leftData = buffer.getWritePointer(0);
+    float* rightData = buffer.getWritePointer(1);
+    
     // ===== 1. INPUT GAIN =====
     auto* inputGainP = parameters.getRawParameterValue("inputGain");
     float inputGainDB = inputGainP ? inputGainP->load() : 0.0f;
     float inputGainLinear = juce::Decibels::decibelsToGain(inputGainDB);
     buffer.applyGain(inputGainLinear);
     
-    // ===== 2. EQ MULTIBAND =====
-    auto* lowGainP = parameters.getRawParameterValue("lowGain");
-    auto* lowFreqP = parameters.getRawParameterValue("lowFreq");
-    auto* midGainP = parameters.getRawParameterValue("midGain");
-    auto* midFreqP = parameters.getRawParameterValue("midFreq");
-    auto* highGainP = parameters.getRawParameterValue("highGain");
-    auto* highFreqP = parameters.getRawParameterValue("highFreq");
+    // ===== 2. EQ MULTIBAND (con bypass independiente) =====
+    bool isEqActive = *parameters.getRawParameterValue("eqActive") > 0.5f;
     
-    float lowGainDB = lowGainP ? lowGainP->load() : 0.0f;
-    float lowFreq = lowFreqP ? lowFreqP->load() : 100.0f;
-    float midGainDB = midGainP ? midGainP->load() : 0.0f;
-    float midFreq = midFreqP ? midFreqP->load() : 1152.0f;
-    float highGainDB = highGainP ? highGainP->load() : 0.0f;
-    float highFreq = highFreqP ? highFreqP->load() : 7044.0f;
-    
-    // CORREGIDO: Q más bajo (0.5) para Low Shelf más pronunciado en graves
-    auto& lowFilter = eqChain.get<0>();
-    lowFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
-        sr, lowFreq, 0.5f, juce::Decibels::decibelsToGain(lowGainDB));
-    
-    auto& midFilter = eqChain.get<1>();
-    midFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(
-        sr, midFreq, 1.0f, juce::Decibels::decibelsToGain(midGainDB));
-    
-    auto& highFilter = eqChain.get<2>();
-    highFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
-        sr, highFreq, 0.5f, juce::Decibels::decibelsToGain(highGainDB));
-    
-    juce::dsp::AudioBlock<float> block(buffer);
-    juce::dsp::ProcessContextReplacing<float> context(block);
-    eqChain.process(context);
+    if (isEqActive)
+    {
+        auto* lowGainP = parameters.getRawParameterValue("lowGain");
+        auto* lowFreqP = parameters.getRawParameterValue("lowFreq");
+        auto* midGainP = parameters.getRawParameterValue("midGain");
+        auto* midFreqP = parameters.getRawParameterValue("midFreq");
+        auto* highGainP = parameters.getRawParameterValue("highGain");
+        auto* highFreqP = parameters.getRawParameterValue("highFreq");
+        
+        float lowGainDB = lowGainP ? lowGainP->load() : 0.0f;
+        float lowFreq = lowFreqP ? lowFreqP->load() : 100.0f;
+        float midGainDB = midGainP ? midGainP->load() : 0.0f;
+        float midFreq = midFreqP ? midFreqP->load() : 1152.0f;
+        float highGainDB = highGainP ? highGainP->load() : 0.0f;
+        float highFreq = highFreqP ? highFreqP->load() : 7044.0f;
+        
+        auto& lowFilter = eqChain.get<0>();
+        lowFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
+            sr, lowFreq, 0.5f, juce::Decibels::decibelsToGain(lowGainDB));
+        
+        auto& midFilter = eqChain.get<1>();
+        midFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(
+            sr, midFreq, 1.0f, juce::Decibels::decibelsToGain(midGainDB));
+        
+        auto& highFilter = eqChain.get<2>();
+        highFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
+            sr, highFreq, 0.5f, juce::Decibels::decibelsToGain(highGainDB));
+        
+        juce::dsp::AudioBlock<float> block(buffer);
+        juce::dsp::ProcessContextReplacing<float> context(block);
+        eqChain.process(context);
+    }
     
     // ===== 3. STEREO IMAGER =====
     auto* lowWidthP = parameters.getRawParameterValue("lowWidth");
@@ -196,9 +206,6 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     float highWidth = highWidthP ? highWidthP->load() / 100.0f : 1.0f;
     
     float avgWidth = (lowWidth + midWidth + highWidth) / 3.0f;
-    
-    float* leftData = buffer.getWritePointer(0);
-    float* rightData = buffer.getWritePointer(1);
     
     for (int i = 0; i < numSamples; ++i)
     {
