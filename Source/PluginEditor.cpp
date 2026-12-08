@@ -34,6 +34,16 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFFFF006E), &limiterPanel, false);
     addAndMakeVisible(tabbedComp);
 
+    // TÍTULO DE SECCIÓN EQ
+    eqSectionTitle.setText("MULTIBAND DYNAMIC PRECISION EQ", juce::NotificationType::dontSendNotification);
+    eqSectionTitle.setJustificationType(juce::Justification::centredLeft);
+    eqSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
+    eqSectionTitle.setColour(juce::Label::textColourId, juce::Colour(0xFF00D4FF));
+    eqPanel.addAndMakeVisible(eqSectionTitle);
+
+    // PANEL REDONDEADO PARA LOS KNOBS
+    eqPanel.addAndMakeVisible(eqKnobsPanel);
+
     // Función auxiliar para crear knobs con valor visible
     auto createKnob = [this](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel, 
                              const juce::String& paramName, const juce::String& labelText,
@@ -70,36 +80,36 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
                           juce::NotificationType::dontSendNotification);
     };
 
-    // EQ
+    // EQ - Añadir al panel redondeado
     createKnob(lowGainSlider, lowGainLabel, lowGainValue, "lowGain", "LOW GAIN", " dB");
-    eqPanel.addAndMakeVisible(lowGainSlider);
-    eqPanel.addAndMakeVisible(lowGainLabel);
-    eqPanel.addAndMakeVisible(lowGainValue);
+    eqKnobsPanel.addAndMakeVisible(lowGainSlider);
+    eqKnobsPanel.addAndMakeVisible(lowGainLabel);
+    eqKnobsPanel.addAndMakeVisible(lowGainValue);
 
     createKnob(lowFreqSlider, lowFreqLabel, lowFreqValue, "lowFreq", "LOW FREQ", " Hz");
-    eqPanel.addAndMakeVisible(lowFreqSlider);
-    eqPanel.addAndMakeVisible(lowFreqLabel);
-    eqPanel.addAndMakeVisible(lowFreqValue);
+    eqKnobsPanel.addAndMakeVisible(lowFreqSlider);
+    eqKnobsPanel.addAndMakeVisible(lowFreqLabel);
+    eqKnobsPanel.addAndMakeVisible(lowFreqValue);
 
     createKnob(midGainSlider, midGainLabel, midGainValue, "midGain", "MID GAIN", " dB");
-    eqPanel.addAndMakeVisible(midGainSlider);
-    eqPanel.addAndMakeVisible(midGainLabel);
-    eqPanel.addAndMakeVisible(midGainValue);
+    eqKnobsPanel.addAndMakeVisible(midGainSlider);
+    eqKnobsPanel.addAndMakeVisible(midGainLabel);
+    eqKnobsPanel.addAndMakeVisible(midGainValue);
 
     createKnob(midFreqSlider, midFreqLabel, midFreqValue, "midFreq", "MID FREQ", " Hz");
-    eqPanel.addAndMakeVisible(midFreqSlider);
-    eqPanel.addAndMakeVisible(midFreqLabel);
-    eqPanel.addAndMakeVisible(midFreqValue);
+    eqKnobsPanel.addAndMakeVisible(midFreqSlider);
+    eqKnobsPanel.addAndMakeVisible(midFreqLabel);
+    eqKnobsPanel.addAndMakeVisible(midFreqValue);
 
     createKnob(highGainSlider, highGainLabel, highGainValue, "highGain", "HIGH GAIN", " dB");
-    eqPanel.addAndMakeVisible(highGainSlider);
-    eqPanel.addAndMakeVisible(highGainLabel);
-    eqPanel.addAndMakeVisible(highGainValue);
+    eqKnobsPanel.addAndMakeVisible(highGainSlider);
+    eqKnobsPanel.addAndMakeVisible(highGainLabel);
+    eqKnobsPanel.addAndMakeVisible(highGainValue);
 
     createKnob(highFreqSlider, highFreqLabel, highFreqValue, "highFreq", "HIGH FREQ", " Hz");
-    eqPanel.addAndMakeVisible(highFreqSlider);
-    eqPanel.addAndMakeVisible(highFreqLabel);
-    eqPanel.addAndMakeVisible(highFreqValue);
+    eqKnobsPanel.addAndMakeVisible(highFreqSlider);
+    eqKnobsPanel.addAndMakeVisible(highFreqLabel);
+    eqKnobsPanel.addAndMakeVisible(highFreqValue);
 
     // Imager
     createKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, "lowWidth", "LOW WIDTH", " %");
@@ -201,6 +211,12 @@ void SynthRitualMasteringEditor::resized()
     
     tabbedComp.setBounds(bounds);
 
+    // TÍTULO DE SECCIÓN EQ
+    eqSectionTitle.setBounds(20, 20, 400, 30);
+
+    // PANEL REDONDEADO PARA LOS KNOBS EQ
+    eqKnobsPanel.setBounds(20, 60, 960, 180);
+
     int knobSize = 80;
     int spacing = 30;
     int valueBoxHeight = 22;
@@ -213,9 +229,9 @@ void SynthRitualMasteringEditor::resized()
         valueLabel.setBounds(x + 10, y + knobSize + 22, knobSize - 20, valueBoxHeight);
     };
 
-    // EQ
-    int eqStartX = 60;
-    int eqStartY = 100;
+    // EQ - Dentro del panel redondeado
+    int eqStartX = 50;
+    int eqStartY = 30;
     positionKnob(lowGainSlider, lowGainLabel, lowGainValue, eqStartX, eqStartY);
     positionKnob(lowFreqSlider, lowFreqLabel, lowFreqValue, eqStartX + (knobSize + spacing), eqStartY);
     positionKnob(midGainSlider, midGainLabel, midGainValue, eqStartX + (knobSize + spacing) * 2, eqStartY);

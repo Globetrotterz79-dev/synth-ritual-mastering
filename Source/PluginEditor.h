@@ -65,6 +65,18 @@ public:
     }
 };
 
+// Panel con bordes redondeados para agrupar controles
+class RoundedPanel : public juce::Component
+{
+public:
+    void paint(juce::Graphics& g) override
+    {
+        auto bounds = getLocalBounds().toFloat();
+        g.setColour(juce::Colour(0xFF1a1a1a));
+        g.fillRoundedRectangle(bounds, 12.0f);
+    }
+};
+
 class SynthRitualMasteringEditor : public juce::AudioProcessorEditor
 {
 public:
@@ -80,6 +92,10 @@ private:
 
     juce::TabbedComponent tabbedComp;
     DarkPanel eqPanel, imagerPanel, tapePanel, compPanel, limiterPanel;
+    
+    // Título de sección EQ
+    juce::Label eqSectionTitle;
+    RoundedPanel eqKnobsPanel;
     
     juce::Label headerLabel;
     juce::TextButton activeButton;
