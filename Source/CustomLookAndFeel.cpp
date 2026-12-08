@@ -200,12 +200,12 @@ void CustomLookAndFeel::drawTabButton(juce::TabBarButton& button, juce::Graphics
         iconName = "EQ";
     }
 
-    // CORREGIDO: Centrar icono + texto juntos
-    float iconSize = 16.0f;
-    float spacing = 8.0f;
+    // CORREGIDO: Reducir tamaño de fuente para que quepa todo
+    float iconSize = 14.0f;
+    float spacing = 6.0f;
     
-    // Calcular ancho del texto
-    g.setFont(juce::Font(juce::FontOptions(13.0f, juce::Font::bold)));
+    // Fuente más pequeña (11px en lugar de 13px)
+    g.setFont(juce::Font(juce::FontOptions(11.0f, juce::Font::bold)));
     float textWidth = g.getCurrentFont().getStringWidth(buttonText);
     
     // Ancho total del contenido (icono + espacio + texto)
