@@ -6,25 +6,28 @@
 class SpectrumAnalyzerModule
 {
 public:
-    SpectrumAnalyzerModule() : fftOrder(11), fft(1 << fftOrder), window(1 << fftOrder, juce::dsp::WindowingFunction<float>::blackmanHarris)
+    SpectrumAnalyzerModule()
+        : fftOrder(12),
+          fftSize(1 << fftOrder),
+          fft(fftSize),
+          window(fftSize, juce::dsp::WindowingFunction<float>::blackmanHarris),
+          fftData(fftSize * 2, 0.0f),
+          spectrumData(fftSize / 2, 0.0f)
     {
-        fftData.assign(2 << fftOrder, 0.0f);
     }
 
     void prepare(double sampleRate, int samplesPerBlock)
     {
-        // No necesita preparación compleja, el FFT se configura en el constructor
+        (void)sampleRate;
+        (void)samplesPerBlock;
     }
 
-    // Llamamos a esto al final del processBlock
     void process(const juce::AudioBuffer<float>& buffer)
     {
-        // Tomamos solo el canal izquierdo para el análisis (es suficiente para el espectro)
         const float* channelData = buffer.getReadPointer(0);
         int numSamples = buffer.getNumSamples();
-        int fftSize = 1 << fftOrder;
 
-        // Copiamos los datos al buffer del FFT
+        // Copiar datos al buffer FFT (rellenar con ceros si hace falta)
         for (int i = 0; i < fftSize; ++i)
         {
             if (i < numSamples)
@@ -33,28 +36,27 @@ public:
                 fftData[i] = 0.0f;
         }
 
-        // Aplicamos la ventana y hacemos la FFT
+        // Aplicar ventana y calcular FFT
         window.multiplyWithWindowingTable(fftData.data(), fftSize);
         fft.performFrequencyOnlyForwardTransform(fftData.data());
 
-        // Normalizamos los datos para que sean fáciles de dibujar (0.0 a 1.0 aprox)
+        // Procesar magnitudes
         for (int i = 0; i < fftSize / 2; ++i)
         {
-            // Escala logarítmica simple para visualización
-            float magnitude = fftData[i] / (float)fftSize;
-            // Suavizado básico
-            spectrumData[i] = 0.8f * spectrumData[i] + 0.2f * magnitude; 
+            float magnitude = fftData[i];
+            // Suavizado para que se vea fluido
+            spectrumData[i] = 0.7f * spectrumData[i] + 0.3f * magnitude;
         }
     }
 
-    // Método para que la UI lea los datos
     const std::vector<float>& getSpectrumData() const { return spectrumData; }
-    int getFFTSize() const { return 1 << fftOrder; }
+    int getFFTSize() const { return fftSize; }
 
 private:
     int fftOrder;
+    int fftSize;
     juce::dsp::FFT fft;
     juce::dsp::WindowingFunction<float> window;
     std::vector<float> fftData;
-    std::vector<float> spectrumData = std::vector<float>(1 << 10, 0.0f); // Tamaño fijo para la UI
+    std::vector<float> spectrumData;
 };
