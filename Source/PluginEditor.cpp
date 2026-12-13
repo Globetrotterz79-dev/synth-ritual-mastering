@@ -9,7 +9,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
       spectrumAnalyzerComponent(p.spectrumAnalyzer)   // <-- AÑADIDO
 {
     setLookAndFeel(&customLookAndFeel);
-    setSize (1000, 600);
+    setSize (1000, 760);
     setResizable (true, true);
 
     // HEADER
@@ -223,6 +223,18 @@ void SynthRitualMasteringEditor::resized()
     auto headerArea = bounds.removeFromTop(50);
     headerLabel.setBounds(headerArea.removeFromLeft(400).reduced(10, 0));
     activeButton.setBounds(headerArea.removeFromRight(120).reduced(10, 10));
+
+    // ===== Spectrum y footer se reservan ANTES del tabbedComp =====
+    // (así el espectro tiene su propia franja y nunca tapa las perillas)
+    auto spectrumArea = bounds.removeFromBottom(160);
+    spectrumAnalyzerComponent.setBounds(spectrumArea);
+
+    auto footerArea = bounds.removeFromBottom(30);
+    if (footerArea.getWidth() > 310 && footerArea.getHeight() > 10)
+        levelMeter.setBounds(footerArea.removeFromRight(300).reduced(5, 5));
+    else
+        levelMeter.setBounds(0, 0, 0, 0);
+
     tabbedComp.setBounds(bounds);
 
     int contentW = tabbedComp.getWidth();
@@ -230,7 +242,6 @@ void SynthRitualMasteringEditor::resized()
 
     eqSectionTitle.setBounds(20, 15, 360, 25);
     eqSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
-    
     eqActiveBtn.setBounds(contentW - 110, 10, 90, 32);
 
     eqVisualizer.setBounds(20, 50, juce::jmax(0, contentW - 40), 200);
@@ -288,14 +299,4 @@ void SynthRitualMasteringEditor::resized()
     int limStartY = 100;
     positionKnob(inputGainSlider, inputGainLabel, inputGainValue, limStartX, limStartY);
     positionKnob(truePeakSlider, truePeakLabel, truePeakValue, limStartX + (knobSize + spacing) * 2, limStartY);
-
-    auto footerArea = getLocalBounds().removeFromBottom(30);
-    if (footerArea.getWidth() > 310 && footerArea.getHeight() > 10)
-        levelMeter.setBounds(footerArea.removeFromRight(300).reduced(5, 5));
-    else
-        levelMeter.setBounds(0, 0, 0, 0);
-
-    // Posicionar Spectrum Analyzer en la parte inferior (sin tapar perillas)
-    auto spectrumArea = getLocalBounds().removeFromBottom(120);
-    spectrumAnalyzerComponent.setBounds(spectrumArea);
 }
