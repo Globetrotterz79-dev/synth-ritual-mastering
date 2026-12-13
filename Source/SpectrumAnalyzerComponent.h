@@ -15,6 +15,7 @@ public:
     ~SpectrumAnalyzerComponent() override
     {
         stopTimer();
+        stopTimerAsync();
     }
 
     void timerCallback() override
