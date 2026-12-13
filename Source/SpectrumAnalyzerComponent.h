@@ -36,7 +36,7 @@ public:
         g.fillAll(juce::Colour(0xFF0A0A0A));
 
         constexpr float leftMargin   = 30.0f;
-        constexpr float rightMargin  = 14.0f;
+        constexpr float rightMargin  = 35.0f;
         constexpr float topMargin    = 6.0f;
         constexpr float bottomMargin = 16.0f;
 
@@ -206,9 +206,14 @@ private:
             g.drawLine(leftMargin, y, leftMargin + gw, y, 0.5f);
 
             g.setColour(juce::Colour(0xFF666666));
+            // Texto lado izquierdo
             g.drawText(juce::String(static_cast<int>(db)),
                        juce::Rectangle<float>(2.0f, y - 6.0f, leftMargin - 5.0f, 12.0f),
                        juce::Justification::centredRight);
+            // Texto lado derecho
+            g.drawText(juce::String(static_cast<int>(db)),
+                       juce::Rectangle<float>(leftMargin + gw + 2.0f, y - 6.0f, rightMargin - 4.0f, 12.0f),
+                       juce::Justification::centredLeft);
         }
     }
 };

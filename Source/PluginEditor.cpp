@@ -196,7 +196,6 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     limiterPanel.addAndMakeVisible(truePeakLabel);
     limiterPanel.addAndMakeVisible(truePeakValue);
 
-    addAndMakeVisible(levelMeter);
     addAndMakeVisible(spectrumAnalyzerComponent);
 }
 
@@ -228,12 +227,6 @@ void SynthRitualMasteringEditor::resized()
     // (así el espectro tiene su propia franja y nunca tapa las perillas)
     auto spectrumArea = bounds.removeFromBottom(160);
     spectrumAnalyzerComponent.setBounds(spectrumArea);
-
-    auto footerArea = bounds.removeFromBottom(30);
-    if (footerArea.getWidth() > 310 && footerArea.getHeight() > 10)
-        levelMeter.setBounds(footerArea.removeFromRight(300).reduced(5, 5));
-    else
-        levelMeter.setBounds(0, 0, 0, 0);
 
     tabbedComp.setBounds(bounds);
 
