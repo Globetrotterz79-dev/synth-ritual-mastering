@@ -87,7 +87,9 @@ void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samples
 {
     // ===== EQ: delegamos al módulo =====
     eqModule.prepare(sampleRate, samplesPerBlock);
-    
+
+    // ===== Spectrum Analyzer: conectar Sample Rate real =====
+    spectrumAnalyzer.prepare(sampleRate, samplesPerBlock);
     // ===== Limiter =====
     juce::dsp::ProcessSpec spec;
     spec.sampleRate = sampleRate;
