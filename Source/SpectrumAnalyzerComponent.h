@@ -36,61 +36,72 @@ public:
 
         const auto& spectrumData = spectrumAnalyzer.getSpectrumData();
         int fftSize = spectrumAnalyzer.getFFTSize();
+        float sampleRate = (float)spectrumAnalyzer.getSampleRate();
         
         if (spectrumData.empty() || fftSize == 0)
             return;
 
         // Márgenes
         float leftMargin = 40.0f;
-        float rightMargin = 30.0f;
+        float rightMargin = 10.0f;
         float topMargin = 10.0f;
         float bottomMargin = 20.0f;
 
         float graphWidth = bounds.getWidth() - leftMargin - rightMargin;
         float graphHeight = bounds.getHeight() - topMargin - bottomMargin;
 
-        // Rango dB: -90dB a 0dB
+        // Rango dB
         float minDB = -90.0f;
         float maxDB = 0.0f;
 
-        // Actualizar datos suavizados
+        // Configuración de frecuencias
+        float minFreq = 20.0f;
+        float maxFreq = 20000.0f;
+        float nyquist = sampleRate / 2.0f;
+        float binResolution = nyquist / (float)(fftSize / 2);
+
         int numPoints = 1024;
+
+        // Actualizar datos suavizados
         for (int i = 0; i < numPoints; ++i)
         {
-            // Mapear punto a bin FFT (escala logarítmica)
-            float normalizedFreq = (float)i / (float)numPoints;
-            int binIndex = (int)(std::pow(normalizedFreq, 2.0f) * (fftSize / 2));
+            // Mapeo logarítmico de la posición X a la frecuencia
+            float normalizedX = (float)i / (float)(numPoints - 1);
+            float targetFreq = minFreq * std::pow(maxFreq / minFreq, normalizedX);
+            
+            // Mapear frecuencia a índice de bin del FFT
+            int binIndex = (int)(targetFreq / binResolution);
             binIndex = juce::jlimit(0, fftSize / 2 - 1, binIndex);
 
             float magnitude = spectrumData[binIndex];
             float db = juce::Decibels::gainToDecibels(magnitude, -90.0f);
             db = juce::jlimit(minDB, maxDB, db);
 
-            // Suavizado: attack rápido, release lento (tipo Voxengo)
+            // Suavizado: attack rápido, release lento
             if (db > smoothedData[i])
-                smoothedData[i] += 0.3f * (db - smoothedData[i]); // Attack rápido
+                smoothedData[i] += 0.4f * (db - smoothedData[i]); 
             else
-                smoothedData[i] += 0.05f * (db - smoothedData[i]); // Release lento
+                smoothedData[i] += 0.05f * (db - smoothedData[i]); 
 
             // Peak hold
             if (db > peakData[i])
                 peakData[i] = db;
             else
-                peakData[i] -= 0.1f; // Decay muy lento
+                peakData[i] -= 0.2f; 
             peakData[i] = juce::jmax(minDB, peakData[i]);
         }
 
         // Dibujar cuadrícula
         drawGrid(g, bounds, leftMargin, rightMargin, topMargin, bottomMargin, 
-                 graphWidth, graphHeight, minDB, maxDB);
+                 graphWidth, graphHeight, minDB, maxDB, minFreq, maxFreq);
 
-        // Dibujar curva suavizada (rellena)
+        // Dibujar curva suavizada
         juce::Path filledPath;
         juce::Path linePath;
 
         for (int i = 0; i < numPoints; ++i)
         {
-            float x = leftMargin + (graphWidth * i / numPoints);
+            float x = leftMargin + (graphWidth * i / (numPoints - 1));
             float normalizedY = (smoothedData[i] - minDB) / (maxDB - minDB);
             float y = topMargin + graphHeight * (1.0f - normalizedY);
 
@@ -111,7 +122,7 @@ public:
         filledPath.lineTo(leftMargin, topMargin + graphHeight);
         filledPath.closeSubPath();
 
-        // Relleno amarillo semi-transparente
+        // Relleno amarillo
         g.setColour(juce::Colour(0x40FFD700));
         g.fillPath(filledPath);
 
@@ -119,11 +130,11 @@ public:
         g.setColour(juce::Colour(0xFFFFD700));
         g.strokePath(linePath, juce::PathStrokeType(2.0f));
 
-        // Dibujar peak hold (línea fina arriba)
+        // Dibujar peak hold
         juce::Path peakPath;
         for (int i = 0; i < numPoints; ++i)
         {
-            float x = leftMargin + (graphWidth * i / numPoints);
+            float x = leftMargin + (graphWidth * i / (numPoints - 1));
             float normalizedY = (peakData[i] - minDB) / (maxDB - minDB);
             float y = topMargin + graphHeight * (1.0f - normalizedY);
 
@@ -143,7 +154,8 @@ private:
 
     void drawGrid(juce::Graphics& g, juce::Rectangle<float> bounds,
                   float leftMargin, float rightMargin, float topMargin, float bottomMargin,
-                  float graphWidth, float graphHeight, float minDB, float maxDB)
+                  float graphWidth, float graphHeight, float minDB, float maxDB,
+                  float minFreq, float maxFreq)
     {
         g.setColour(juce::Colour(0xFF222222));
         g.setFont(juce::Font(juce::FontOptions(9.0f)));
@@ -154,7 +166,8 @@ private:
         
         for (int i = 0; i < 10; ++i)
         {
-            float normalizedFreq = std::log10(freqMarkers[i] / 20.0f) / std::log10(20000.0f / 20.0f);
+            // Mapeo logarítmico inverso para dibujar la línea en X
+            float normalizedFreq = std::log(freqMarkers[i] / minFreq) / std::log(maxFreq / minFreq);
             float x = leftMargin + graphWidth * normalizedFreq;
             
             g.drawLine(x, topMargin, x, topMargin + graphHeight, 1.0f);
@@ -176,7 +189,7 @@ private:
             g.drawLine(leftMargin, y, leftMargin + graphWidth, y, 1.0f);
             
             g.setColour(juce::Colour(0xFF666666));
-            g.drawText(juce::String(db, 1),
+            g.drawText(juce::String((int)db),
                       juce::Rectangle<float>(0, y - 5, leftMargin - 2, 10),
                       juce::Justification::centredRight);
             g.setColour(juce::Colour(0xFF222222));

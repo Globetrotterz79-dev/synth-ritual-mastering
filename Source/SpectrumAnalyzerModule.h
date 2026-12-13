@@ -12,14 +12,15 @@ public:
           fft(fftSize),
           window(fftSize, juce::dsp::WindowingFunction<float>::blackmanHarris),
           fftData(fftSize * 2, 0.0f),
-          spectrumData(fftSize / 2, 0.0f)
+          spectrumData(fftSize / 2, 0.0f),
+          sampleRate(44100.0)
     {
     }
 
-    void prepare(double sampleRate, int samplesPerBlock)
+    void prepare(double sr, int samplesPerBlock)
     {
-        (void)sampleRate;
         (void)samplesPerBlock;
+        sampleRate = sr;
     }
 
     void process(const juce::AudioBuffer<float>& buffer)
@@ -27,7 +28,7 @@ public:
         const float* channelData = buffer.getReadPointer(0);
         int numSamples = buffer.getNumSamples();
 
-        // Copiar datos al buffer FFT (rellenar con ceros si hace falta)
+        // Copiar datos al buffer FFT
         for (int i = 0; i < fftSize; ++i)
         {
             if (i < numSamples)
@@ -40,17 +41,20 @@ public:
         window.multiplyWithWindowingTable(fftData.data(), fftSize);
         fft.performFrequencyOnlyForwardTransform(fftData.data());
 
-        // Procesar magnitudes
+        // Procesar magnitudes con amplificación
         for (int i = 0; i < fftSize / 2; ++i)
         {
             float magnitude = fftData[i];
-            // Suavizado para que se vea fluido
+            // Amplificar para que se vea mejor (factor 100x)
+            magnitude *= 100.0f;
+            // Suavizado
             spectrumData[i] = 0.7f * spectrumData[i] + 0.3f * magnitude;
         }
     }
 
     const std::vector<float>& getSpectrumData() const { return spectrumData; }
     int getFFTSize() const { return fftSize; }
+    double getSampleRate() const { return sampleRate; }
 
 private:
     int fftOrder;
@@ -59,4 +63,5 @@ private:
     juce::dsp::WindowingFunction<float> window;
     std::vector<float> fftData;
     std::vector<float> spectrumData;
+    double sampleRate;
 };
