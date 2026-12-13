@@ -95,6 +95,7 @@ private:
                   float gw, float gh, float minDB, float maxDB, float minF, float minLog, float maxF)
     {
         g.setColour(juce::Colour(0xFF222222));
+        float maxLog = std::log10(maxF);   // <-- AÑADIR ESTA LÍNEA
         g.setFont(juce::Font(juce::FontOptions(8.0f)));
 
         float freqMarkers[] = { 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000 };
