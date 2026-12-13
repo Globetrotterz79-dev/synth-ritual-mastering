@@ -212,7 +212,7 @@ private:
                        juce::Justification::centredRight);
             // Texto lado derecho
             g.drawText(juce::String(static_cast<int>(db)),
-                       juce::Rectangle<float>(leftMargin + gw + 2.0f, y - 6.0f, rightMargin - 4.0f, 12.0f),
+                       juce::Rectangle<float>(leftMargin + gw + 2.0f, y - 6.0f, 30.0f, 12.0f),
                        juce::Justification::centredLeft);
         }
     }
