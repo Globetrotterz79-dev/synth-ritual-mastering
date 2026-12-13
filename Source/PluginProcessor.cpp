@@ -25,11 +25,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     
     // Imager
     params.push_back(std::make_unique<juce::AudioParameterFloat>("lowWidth", "Low Width", 
-        juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 100.0f));
+        juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 0.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("midWidth", "Mid Width", 
-        juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 100.0f));
+        juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 115.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("highWidth", "High Width", 
-        juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 100.0f));
+        juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 130.0f));
     
     // Tape
     params.push_back(std::make_unique<juce::AudioParameterFloat>("tapeDrive", "Tape Drive", 
@@ -175,9 +175,9 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     auto* midWidthP = parameters.getRawParameterValue("midWidth");
     auto* highWidthP = parameters.getRawParameterValue("highWidth");
     
-    float lowWidth = lowWidthP ? lowWidthP->load() / 100.0f : 1.0f;
-    float midWidth = midWidthP ? midWidthP->load() / 100.0f : 1.0f;
-    float highWidth = highWidthP ? highWidthP->load() / 100.0f : 1.0f;
+    float lowWidth = lowWidthP ? lowWidthP->load() / 100.0f : 0.0f;
+    float midWidth = midWidthP ? midWidthP->load() / 100.0f : 1.15f;
+    float highWidth = highWidthP ? highWidthP->load() / 100.0f : 1.30f;
     
     float avgWidth = (lowWidth + midWidth + highWidth) / 3.0f;
     
