@@ -8,14 +8,13 @@ class SpectrumAnalyzerComponent : public juce::Component, public juce::Timer
 public:
     SpectrumAnalyzerComponent(SpectrumAnalyzerModule& analyzer) : spectrumAnalyzer(analyzer)
     {
-        startTimerHz(60); // 60 FPS para fluidez
-        peakHoldData.resize(512, 0.0f);
+        startTimerHz(30); // 30 FPS es suficiente y consume menos
+        peakHoldData.resize(2048, 0.0f);
     }
 
     ~SpectrumAnalyzerComponent() override
     {
         stopTimer();
-        stopTimerAsync();
     }
 
     void timerCallback() override
