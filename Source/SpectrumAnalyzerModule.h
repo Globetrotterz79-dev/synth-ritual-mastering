@@ -7,7 +7,7 @@ class SpectrumAnalyzerModule
 {
 public:
     SpectrumAnalyzerModule()
-        : fftOrder(11), // 2048 samples (equilibrio perfecto entre resolución y velocidad)
+        : fftOrder(11),
           fftSize(1 << fftOrder),
           fft(fftSize),
           fftData(fftSize * 2, 0.0f),
@@ -27,34 +27,37 @@ public:
         const float* channelData = buffer.getReadPointer(0);
         int numSamples = buffer.getNumSamples();
 
-        // 1. Rellenar el buffer de la FFT correctamente (entrelazado Real/Imaginario)
+        // 1. Copiar datos al buffer FFT
         for (int i = 0; i < fftSize; ++i)
         {
-            float sample = (i < numSamples) ? channelData[i] : 0.0f;
-            
-            // Aplicar ventana de Hann manualmente para evitar cortes bruscos (efecto Voxengo)
-            float windowVal = 0.5f * (1.0f - std::cos(2.0f * juce::MathConstants<float>::pi * (float)i / (float)(fftSize - 1)));
-            
-            fftData[2 * i] = sample * windowVal;      // Parte Real (Audio)
-            fftData[2 * i + 1] = 0.0f;                // Parte Imaginaria (Cero)
+            if (i < numSamples)
+                fftData[i] = channelData[i];
+            else
+                fftData[i] = 0.0f;
         }
 
-        // 2. Calcular la FFT
-        fft.performFrequencyOnlyForwardTransform(fftData.data());
+        // 2. Aplicar ventana de Hann
+        for (int i = 0; i < fftSize; ++i)
+        {
+            float windowVal = 0.5f * (1.0f - std::cos(2.0f * juce::MathConstants<float>::pi * (float)i / (float)(fftSize - 1)));
+            fftData[i] *= windowVal;
+        }
 
-        // 3. Extraer magnitudes y suavizar
+        // 3. Calcular FFT (real to complex)
+        fft.performRealOnlyForwardTransform(fftData.data(), true);
+
+        // 4. Calcular magnitudes
         for (int i = 0; i < fftSize / 2; ++i)
         {
-            float magnitude = fftData[i]; 
+            float real = fftData[2 * i];
+            float imag = fftData[2 * i + 1];
+            float magnitude = std::sqrt(real * real + imag * imag);
             
-            // Normalizar (la FFT de JUCE escala por el tamaño)
-            magnitude /= (float)fftSize; 
+            // Normalizar
+            magnitude /= (float)fftSize;
             
-            // Amplificar un poco para que se vea bien en la UI
-            magnitude *= 4.0f; 
-
-            // Suavizado (ataque rápido, caída lenta)
-            spectrumData[i] = 0.6f * spectrumData[i] + 0.4f * magnitude;
+            // Suavizado
+            spectrumData[i] = 0.7f * spectrumData[i] + 0.3f * magnitude;
         }
     }
 
