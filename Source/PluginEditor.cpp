@@ -295,8 +295,7 @@ void SynthRitualMasteringEditor::resized()
     else
         levelMeter.setBounds(0, 0, 0, 0);
 
-    // Posicionar Spectrum Analyzer en la parte inferior
-    auto spectrumArea = getLocalBounds().removeFromBottom(100);
-    spectrumArea.removeFromTop(30);
+    // Posicionar Spectrum Analyzer en la parte inferior (sin tapar perillas)
+    auto spectrumArea = getLocalBounds().removeFromBottom(120);
     spectrumAnalyzerComponent.setBounds(spectrumArea);
 }

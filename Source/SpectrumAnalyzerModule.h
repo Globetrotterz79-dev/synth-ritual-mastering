@@ -6,11 +6,11 @@
 class SpectrumAnalyzerModule
 {
 public:
-    SpectrumAnalyzerModule()
-        : fftOrder(11),
-          fftSize(1 << fftOrder),
-          fft(fftSize),
-          fftData(fftSize * 2, 0.0f),
+    SpectrumAnalyzerModule() 
+        : fftOrder(11), 
+          fftSize(1 << fftOrder), 
+          fft(fftSize), 
+          fftData(fftSize * 2, 0.0f), 
           spectrumData(fftSize / 2, 0.0f),
           sampleRate(44100.0)
     {
@@ -27,21 +27,31 @@ public:
         const float* channelData = buffer.getReadPointer(0);
         int numSamples = buffer.getNumSamples();
 
-        // Copiar audio REAL (sin entrelazar) + ventana de Hann
+        // 1. Copiar audio al buffer de la FFT
         for (int i = 0; i < fftSize; ++i)
         {
-            float sample = (i < numSamples) ? channelData[i] : 0.0f;
-            float w = 0.5f * (1.0f - std::cos(2.0f * juce::MathConstants<float>::pi
-                          * (float)i / (float)(fftSize - 1)));
-            fftData[i] = sample * w;
+            if (i < numSamples)
+                fftData[i] = channelData[i];
+            else
+                fftData[i] = 0.0f;
         }
 
-        // FFT (produce magnitudes directas)
+        // 2. Aplicar ventana de Hann (suaviza los bordes para evitar artefactos)
+        for (int i = 0; i < fftSize; ++i)
+        {
+            float multiplier = 0.5f * (1.0f - std::cos(2.0f * juce::MathConstants<float>::pi * (float)i / (float)(fftSize - 1)));
+            fftData[i] *= multiplier;
+        }
+
+        // 3. Calcular FFT
         fft.performFrequencyOnlyForwardTransform(fftData.data());
 
-        // Suavizado temporal
+        // 4. Suavizar datos para la UI
         for (int i = 0; i < fftSize / 2; ++i)
-            spectrumData[i] = 0.7f * spectrumData[i] + 0.3f * fftData[i];
+        {
+            float magnitude = fftData[i];
+            spectrumData[i] = 0.8f * spectrumData[i] + 0.2f * magnitude;
+        }
     }
 
     const std::vector<float>& getSpectrumData() const { return spectrumData; }

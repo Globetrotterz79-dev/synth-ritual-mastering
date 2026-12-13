@@ -40,10 +40,10 @@ public:
         float minLog = std::log10(minF), maxLog = std::log10(maxF);
         float minDB = -90.0f, maxDB = 0.0f;
 
-        // >>> LA "PERILLA" DE ALTURA: sube o baja este número para ajustar la curva <<<
-        float visualGain = 60.0f;
+        // Perilla de altura: ajusta este valor si la onda se ve muy baja o muy alta
+        float visualGain = 40.0f;
 
-        // Algoritmo tipo Voxengo: maximo de bins por columna
+        // Algoritmo tipo Voxengo: máximo de bins por columna
         int numCols = (int)gw;
         if (numCols < 2) return;
         std::vector<float> colDb(numCols, minDB);
@@ -59,7 +59,7 @@ public:
             if (db > colDb[col]) colDb[col] = db;
         }
 
-        // Rellenar columnas vacias con la ultima medida (evita huecos)
+        // Rellenar columnas vacías
         float last = minDB;
         for (int c = 0; c < numCols; ++c)
         {
@@ -67,7 +67,7 @@ public:
             else last = colDb[c];
         }
 
-        drawGrid(g, leftMargin, topMargin, bottomMargin, gw, gh, minDB, maxDB, minF, maxLog, maxF);
+        drawGrid(g, leftMargin, topMargin, bottomMargin, gw, gh, minDB, maxDB, minF, minLog, maxF);
 
         juce::Path fill, line;
         for (int c = 0; c < numCols; ++c)
@@ -94,7 +94,6 @@ private:
     void drawGrid(juce::Graphics& g, float leftMargin, float topMargin, float bottomMargin,
                   float gw, float gh, float minDB, float maxDB, float minF, float minLog, float maxF)
     {
-        float maxLog = std::log10(maxF);
         g.setColour(juce::Colour(0xFF222222));
         g.setFont(juce::Font(juce::FontOptions(8.0f)));
 
