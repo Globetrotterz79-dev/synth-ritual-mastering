@@ -27,38 +27,21 @@ public:
         const float* channelData = buffer.getReadPointer(0);
         int numSamples = buffer.getNumSamples();
 
-        // 1. Copiar datos al buffer FFT
+        // Copiar audio REAL (sin entrelazar) + ventana de Hann
         for (int i = 0; i < fftSize; ++i)
         {
-            if (i < numSamples)
-                fftData[i] = channelData[i];
-            else
-                fftData[i] = 0.0f;
+            float sample = (i < numSamples) ? channelData[i] : 0.0f;
+            float w = 0.5f * (1.0f - std::cos(2.0f * juce::MathConstants<float>::pi
+                          * (float)i / (float)(fftSize - 1)));
+            fftData[i] = sample * w;
         }
 
-        // 2. Aplicar ventana de Hann
-        for (int i = 0; i < fftSize; ++i)
-        {
-            float windowVal = 0.5f * (1.0f - std::cos(2.0f * juce::MathConstants<float>::pi * (float)i / (float)(fftSize - 1)));
-            fftData[i] *= windowVal;
-        }
+        // FFT (produce magnitudes directas)
+        fft.performFrequencyOnlyForwardTransform(fftData.data());
 
-        // 3. Calcular FFT (real to complex)
-        fft.performRealOnlyForwardTransform(fftData.data(), true);
-
-        // 4. Calcular magnitudes
+        // Suavizado temporal
         for (int i = 0; i < fftSize / 2; ++i)
-        {
-            float real = fftData[2 * i];
-            float imag = fftData[2 * i + 1];
-            float magnitude = std::sqrt(real * real + imag * imag);
-            
-            // Normalizar
-            magnitude /= (float)fftSize;
-            
-            // Suavizado
-            spectrumData[i] = 0.7f * spectrumData[i] + 0.3f * magnitude;
-        }
+            spectrumData[i] = 0.7f * spectrumData[i] + 0.3f * fftData[i];
     }
 
     const std::vector<float>& getSpectrumData() const { return spectrumData; }
