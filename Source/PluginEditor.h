@@ -294,8 +294,8 @@ private:
 
     // EQ
     juce::Slider lowGainSlider, lowFreqSlider, midGainSlider, midFreqSlider, highGainSlider, highFreqSlider;
-    juce::Label lowGainLabel, lowFreqLabel, midGainLabel, midFreqLabel, highGainLabel, highGainLabel;
-    juce::Label lowGainValue, lowFreqValue, midGainValue, midFreqValue, highGainValue, highGainValue;
+    juce::Label lowGainLabel, lowFreqLabel, midGainLabel, midFreqLabel, highGainLabel, highFreqLabel;
+    juce::Label lowGainValue, lowFreqValue, midGainValue, midFreqValue, highGainValue, highFreqValue;
 
     // Imager
     juce::Slider lowWidthSlider, midWidthSlider, highWidthSlider;
