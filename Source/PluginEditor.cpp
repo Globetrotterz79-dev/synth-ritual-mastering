@@ -153,6 +153,19 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     imagerPanel.addAndMakeVisible(highWidthLabel);
     imagerPanel.addAndMakeVisible(highWidthValue);
 
+    // Componente visual del imager (tarjetas) - añadido ANTES del botón
+    imagerPanel.addAndMakeVisible(stereoImagerComponent);
+
+    // Botón ACTIVE del Stereo Imager (añadido DESPUÉS para que quede por encima)
+    imagerActiveBtn.setButtonText("ACTIVE");
+    imagerActiveBtn.setClickingTogglesState(true);
+    imagerActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
+    imagerActiveBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
+    imagerActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF9D4EDD)); // Morado
+    imagerActiveBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xFF222222));
+    imagerPanel.addAndMakeVisible(imagerActiveBtn);
+    imagerActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "imagerActive", imagerActiveBtn);
+
     // Tape
     createKnob(tapeDriveSlider, tapeDriveLabel, tapeDriveValue, "tapeDrive", "TAPE DRIVE", " %");
     tapePanel.addAndMakeVisible(tapeDriveSlider);
@@ -207,7 +220,6 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     limiterPanel.addAndMakeVisible(truePeakValue);
 
     addAndMakeVisible(spectrumAnalyzerComponent);
-    imagerPanel.addAndMakeVisible(stereoImagerComponent);  // <-- FIX: dentro del panel del Imager, no del editor
 }
 
 SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
@@ -282,13 +294,13 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(highFreqSlider, highFreqLabel, highFreqValue, eqStartX + (knobSize + spacing) * 5, eqStartY);
 
     int imgStartX = 200;
-    int imgStartY = 260;  // <-- FIX: bajado de 100 a 260 para no solapar con las tarjetas
+    int imgStartY = 270;  // bajado para no solapar con las tarjetas
     positionKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, imgStartX, imgStartY);
     positionKnob(midWidthSlider, midWidthLabel, midWidthValue, imgStartX + (knobSize + spacing) * 2, imgStartY);
     positionKnob(highWidthSlider, highWidthLabel, highWidthValue, imgStartX + (knobSize + spacing) * 4, imgStartY);
 
-    // <-- FIX: Posicionar el Stereo Imager Component (altura 230 para ver las tarjetas completas)
-    stereoImagerComponent.setBounds(20, 10, juce::jmax(0, contentW - 40), 230);
+    // Posicionar el Stereo Imager Component (tarjetas) debajo del botón ACTIVE
+    stereoImagerComponent.setBounds(20, 50, juce::jmax(0, contentW - 40), 200);
 
     int tapeStartX = 200;
     int tapeStartY = 100;
