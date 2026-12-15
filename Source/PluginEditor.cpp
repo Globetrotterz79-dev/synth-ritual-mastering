@@ -197,7 +197,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     limiterPanel.addAndMakeVisible(truePeakValue);
 
     addAndMakeVisible(spectrumAnalyzerComponent);
-    addAndMakeVisible(stereoImagerComponent);  // <-- NUEVO: Añadir el nuevo componente al editor
+    imagerPanel.addAndMakeVisible(stereoImagerComponent);  // <-- FIX: dentro del panel del Imager, no del editor
 }
 
 SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
@@ -269,13 +269,13 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(highFreqSlider, highFreqLabel, highFreqValue, eqStartX + (knobSize + spacing) * 5, eqStartY);
 
     int imgStartX = 200;
-    int imgStartY = 100;
+    int imgStartY = 260;  // <-- FIX: bajado de 100 a 260 para no solapar con las tarjetas
     positionKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, imgStartX, imgStartY);
     positionKnob(midWidthSlider, midWidthLabel, midWidthValue, imgStartX + (knobSize + spacing) * 2, imgStartY);
     positionKnob(highWidthSlider, highWidthLabel, highWidthValue, imgStartX + (knobSize + spacing) * 4, imgStartY);
 
-    // <-- NUEVO: Posicionar el Stereo Imager Component (arriba de los sliders, sin solapar)
-    stereoImagerComponent.setBounds(20, 10, juce::jmax(0, contentW - 40), 80);
+    // <-- FIX: Posicionar el Stereo Imager Component (altura 230 para ver las tarjetas completas)
+    stereoImagerComponent.setBounds(20, 10, juce::jmax(0, contentW - 40), 230);
 
     int tapeStartX = 200;
     int tapeStartY = 100;
