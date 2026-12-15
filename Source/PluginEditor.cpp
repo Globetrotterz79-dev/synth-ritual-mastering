@@ -153,6 +153,11 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     imagerPanel.addAndMakeVisible(highWidthLabel);
     imagerPanel.addAndMakeVisible(highWidthValue);
 
+    // Cambiar color de las perillas del Imager a morado
+    lowWidthSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF9D4EDD));
+    midWidthSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF9D4EDD));
+    highWidthSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF9D4EDD));
+
     // Componente visual del imager (tarjetas) - añadido ANTES del botón
     imagerPanel.addAndMakeVisible(stereoImagerComponent);
 
