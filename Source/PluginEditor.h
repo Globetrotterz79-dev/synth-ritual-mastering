@@ -4,6 +4,7 @@
 #include "CustomLookAndFeel.h"
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "SpectrumAnalyzerComponent.h"
+#include "StereoImagerComponent.h"
 
 // ============================================================================
 // CLASES AUXILIARES
@@ -286,13 +287,15 @@ private:
     LevelMeter levelMeter;
     // NUEVO: Componente del Spectrum Analyzer
     SpectrumAnalyzerComponent spectrumAnalyzerComponent;
+    // NUEVO: Componente del Stereo Imager (tarjetas moradas)
+    StereoImagerComponent stereoImagerComponent;
 
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> activeAttachment;
 
     // EQ
     juce::Slider lowGainSlider, lowFreqSlider, midGainSlider, midFreqSlider, highGainSlider, highFreqSlider;
-    juce::Label lowGainLabel, lowFreqLabel, midGainLabel, midFreqLabel, highGainLabel, highFreqLabel;
-    juce::Label lowGainValue, lowFreqValue, midGainValue, midFreqValue, highGainValue, highFreqValue;
+    juce::Label lowGainLabel, lowFreqLabel, midGainLabel, midFreqLabel, highGainLabel, highGainLabel;
+    juce::Label lowGainValue, lowFreqValue, midGainValue, midFreqValue, highGainValue, highGainValue;
 
     // Imager
     juce::Slider lowWidthSlider, midWidthSlider, highWidthSlider;

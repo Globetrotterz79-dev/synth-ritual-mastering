@@ -6,7 +6,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
       tabbedComp(juce::TabbedButtonBar::TabsAtTop),
       levelMeter(p),
       eqVisualizer(p.parameters),
-      spectrumAnalyzerComponent(p.spectrumAnalyzer)   // <-- AÑADIDO
+      spectrumAnalyzerComponent(p.spectrumAnalyzer)
 {
     setLookAndFeel(&customLookAndFeel);
     setSize (1000, 760);
@@ -20,7 +20,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     addAndMakeVisible(headerLabel);
 
     activeButton.setButtonText("ACTIVE");
-    activeButton.setClickingTogglesState(true);  // NUEVO: Modo toggle
+    activeButton.setClickingTogglesState(true);
     activeButton.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF00FF88));
     activeButton.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
     activeButton.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF1a1a1a));
@@ -52,7 +52,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
 
     // Botón ACTIVE de la EQ
     eqActiveBtn.setButtonText("ACTIVE");
-    eqActiveBtn.setClickingTogglesState(true);  // NUEVO: Modo toggle
+    eqActiveBtn.setClickingTogglesState(true);
     eqActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
     eqActiveBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
     eqActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF00FF88));
@@ -197,6 +197,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     limiterPanel.addAndMakeVisible(truePeakValue);
 
     addAndMakeVisible(spectrumAnalyzerComponent);
+    addAndMakeVisible(stereoImagerComponent);  // <-- NUEVO: Añadir el nuevo componente al editor
 }
 
 SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
@@ -224,7 +225,6 @@ void SynthRitualMasteringEditor::resized()
     activeButton.setBounds(headerArea.removeFromRight(120).reduced(10, 10));
 
     // ===== Spectrum y footer se reservan ANTES del tabbedComp =====
-    // (así el espectro tiene su propia franja y nunca tapa las perillas)
     auto spectrumArea = bounds.removeFromBottom(160);
     spectrumAnalyzerComponent.setBounds(spectrumArea);
 
@@ -273,6 +273,9 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, imgStartX, imgStartY);
     positionKnob(midWidthSlider, midWidthLabel, midWidthValue, imgStartX + (knobSize + spacing) * 2, imgStartY);
     positionKnob(highWidthSlider, highWidthLabel, highWidthValue, imgStartX + (knobSize + spacing) * 4, imgStartY);
+
+    // <-- NUEVO: Posicionar el Stereo Imager Component (arriba de los sliders, sin solapar)
+    stereoImagerComponent.setBounds(20, 10, juce::jmax(0, contentW - 40), 80);
 
     int tapeStartX = 200;
     int tapeStartY = 100;
