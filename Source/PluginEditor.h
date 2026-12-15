@@ -282,6 +282,10 @@ private:
     juce::TextButton eqActiveBtn;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> eqActiveAttachment;
 
+    // NUEVO: Botón ACTIVE de la sección Stereo Imager
+    juce::TextButton imagerActiveBtn;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> imagerActiveAttachment;
+
     juce::Label headerLabel;
     juce::TextButton activeButton;
     LevelMeter levelMeter;

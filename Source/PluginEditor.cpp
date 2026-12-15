@@ -60,6 +60,16 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     eqPanel.addAndMakeVisible(eqActiveBtn);
     eqActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "eqActive", eqActiveBtn);
 
+    // Botón ACTIVE del Stereo Imager
+    imagerActiveBtn.setButtonText("ACTIVE");
+    imagerActiveBtn.setClickingTogglesState(true);
+    imagerActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
+    imagerActiveBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
+    imagerActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF9D4EDD)); // Morado
+    imagerActiveBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xFF222222));
+    imagerPanel.addAndMakeVisible(imagerActiveBtn);
+    imagerActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "imagerActive", imagerActiveBtn);
+
     eqPanel.addAndMakeVisible(eqVisualizer);
     eqPanel.addAndMakeVisible(eqKnobsPanel);
 
@@ -236,6 +246,9 @@ void SynthRitualMasteringEditor::resized()
     eqSectionTitle.setBounds(20, 15, 360, 25);
     eqSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
     eqActiveBtn.setBounds(contentW - 110, 10, 90, 32);
+    
+    // Posicionar botón ACTIVE del Imager (arriba a la derecha del panel)
+    imagerActiveBtn.setBounds(contentW - 110, 10, 90, 32);
 
     eqVisualizer.setBounds(20, 50, juce::jmax(0, contentW - 40), 200);
 

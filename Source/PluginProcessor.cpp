@@ -62,6 +62,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     // Botón activo específico para la EQ
     params.push_back(std::make_unique<juce::AudioParameterBool>("eqActive", "EQ Active", true));
     
+    // Botón activo específico para el Stereo Imager <-- NUEVO
+    params.push_back(std::make_unique<juce::AudioParameterBool>("imagerActive", "Imager Active", true));
+    
     return { params.begin(), params.end() };
 }
 
@@ -170,29 +173,34 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         eqModule.process(buffer, sr, lowGainDB, lowFreq, midGainDB, midFreq, highGainDB, highFreq);
     }
     
-    // ===== 3. STEREO IMAGER =====
-    auto* lowWidthP = parameters.getRawParameterValue("lowWidth");
-    auto* midWidthP = parameters.getRawParameterValue("midWidth");
-    auto* highWidthP = parameters.getRawParameterValue("highWidth");
+    // ===== 3. STEREO IMAGER (con bypass independiente) <-- NUEVO =====
+    bool isImagerActive = *parameters.getRawParameterValue("imagerActive") > 0.5f;
     
-    float lowWidth = lowWidthP ? lowWidthP->load() / 100.0f : 0.0f;
-    float midWidth = midWidthP ? midWidthP->load() / 100.0f : 1.15f;
-    float highWidth = highWidthP ? highWidthP->load() / 100.0f : 1.30f;
-    
-    float avgWidth = (lowWidth + midWidth + highWidth) / 3.0f;
-    
-    for (int i = 0; i < numSamples; ++i)
+    if (isImagerActive)
     {
-        float L = leftData[i];
-        float R = rightData[i];
+        auto* lowWidthP = parameters.getRawParameterValue("lowWidth");
+        auto* midWidthP = parameters.getRawParameterValue("midWidth");
+        auto* highWidthP = parameters.getRawParameterValue("highWidth");
         
-        float mid = (L + R) * 0.5f;
-        float side = (L - R) * 0.5f;
+        float lowWidth = lowWidthP ? lowWidthP->load() / 100.0f : 0.0f;
+        float midWidth = midWidthP ? midWidthP->load() / 100.0f : 1.15f;
+        float highWidth = highWidthP ? highWidthP->load() / 100.0f : 1.30f;
         
-        side *= avgWidth;
+        float avgWidth = (lowWidth + midWidth + highWidth) / 3.0f;
         
-        leftData[i] = mid + side;
-        rightData[i] = mid - side;
+        for (int i = 0; i < numSamples; ++i)
+        {
+            float L = leftData[i];
+            float R = rightData[i];
+            
+            float mid = (L + R) * 0.5f;
+            float side = (L - R) * 0.5f;
+            
+            side *= avgWidth;
+            
+            leftData[i] = mid + side;
+            rightData[i] = mid - side;
+        }
     }
     
     // ===== 4. TAPE SATURATION =====
