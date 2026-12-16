@@ -23,6 +23,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     params.push_back(std::make_unique<juce::AudioParameterFloat>("highFreq", "High Freq", 
         juce::NormalisableRange<float>(5000.0f, 20000.0f, 1.0f), 7044.0f));
     
+    // NUEVO: Parámetros de Q (Ancho de banda) para la EQ
+    params.push_back(std::make_unique<juce::AudioParameterFloat>("lowQ", "Low Q", 
+        juce::NormalisableRange<float>(0.1f, 10.0f, 0.01f), 0.7f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>("midQ", "Mid Q", 
+        juce::NormalisableRange<float>(0.1f, 10.0f, 0.01f), 1.0f));
+    params.push_back(std::make_unique<juce::AudioParameterFloat>("highQ", "High Q", 
+        juce::NormalisableRange<float>(0.1f, 10.0f, 0.01f), 0.7f));
     // Imager
     params.push_back(std::make_unique<juce::AudioParameterFloat>("lowWidth", "Low Width", 
         juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 0.0f));
@@ -157,29 +164,34 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     float inputGainLinear = juce::Decibels::decibelsToGain(inputGainDB);
     buffer.applyGain(inputGainLinear);
     
-    // ===== 2. EQ MULTIBAND (con bypass independiente) =====
+    // ===== 2. EQ MULTIBAND (con bypass independiente y control de Q) =====
     bool isEqActive = *parameters.getRawParameterValue("eqActive") > 0.5f;
     
     if (isEqActive)
     {
         auto* lowGainP = parameters.getRawParameterValue("lowGain");
         auto* lowFreqP = parameters.getRawParameterValue("lowFreq");
+        auto* lowQP = parameters.getRawParameterValue("lowQ");
         auto* midGainP = parameters.getRawParameterValue("midGain");
         auto* midFreqP = parameters.getRawParameterValue("midFreq");
+        auto* midQP = parameters.getRawParameterValue("midQ");
         auto* highGainP = parameters.getRawParameterValue("highGain");
         auto* highFreqP = parameters.getRawParameterValue("highFreq");
+        auto* highQP = parameters.getRawParameterValue("highQ");
         
         float lowGainDB = lowGainP ? lowGainP->load() : 0.0f;
         float lowFreq = lowFreqP ? lowFreqP->load() : 100.0f;
+        float lowQ = lowQP ? lowQP->load() : 0.7f;
         float midGainDB = midGainP ? midGainP->load() : 0.0f;
         float midFreq = midFreqP ? midFreqP->load() : 1152.0f;
+        float midQ = midQP ? midQP->load() : 1.0f;
         float highGainDB = highGainP ? highGainP->load() : 0.0f;
         float highFreq = highFreqP ? highFreqP->load() : 7044.0f;
+        float highQ = highQP ? highQP->load() : 0.7f;
         
-        // Delegamos el procesamiento al módulo
-        eqModule.process(buffer, sr, lowGainDB, lowFreq, midGainDB, midFreq, highGainDB, highFreq);
+        // Delegamos el procesamiento al módulo (ahora con Q)
+        eqModule.process(buffer, sr, lowGainDB, lowFreq, lowQ, midGainDB, midFreq, midQ, highGainDB, highFreq, highQ);
     }
-    
     // ===== 3. STEREO IMAGER (con bypass independiente) =====
     bool isImagerActive = *parameters.getRawParameterValue("imagerActive") > 0.5f;
     

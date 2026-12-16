@@ -21,29 +21,29 @@ public:
         eqChainRight.prepare(spec);
 
         // Inicializar filtros para canal izquierdo
-        initFilter(eqChainLeft.get<0>(), sampleRate, 100.0f, 0.5f, 0.0f, FilterType::LowShelf);
+        initFilter(eqChainLeft.get<0>(), sampleRate, 100.0f, 0.7f, 0.0f, FilterType::LowShelf);
         initFilter(eqChainLeft.get<1>(), sampleRate, 1152.0f, 1.0f, 0.0f, FilterType::Peak);
-        initFilter(eqChainLeft.get<2>(), sampleRate, 7044.0f, 0.5f, 0.0f, FilterType::HighShelf);
+        initFilter(eqChainLeft.get<2>(), sampleRate, 7044.0f, 0.7f, 0.0f, FilterType::HighShelf);
 
         // Inicializar filtros para canal derecho (idénticos)
-        initFilter(eqChainRight.get<0>(), sampleRate, 100.0f, 0.5f, 0.0f, FilterType::LowShelf);
+        initFilter(eqChainRight.get<0>(), sampleRate, 100.0f, 0.7f, 0.0f, FilterType::LowShelf);
         initFilter(eqChainRight.get<1>(), sampleRate, 1152.0f, 1.0f, 0.0f, FilterType::Peak);
-        initFilter(eqChainRight.get<2>(), sampleRate, 7044.0f, 0.5f, 0.0f, FilterType::HighShelf);
+        initFilter(eqChainRight.get<2>(), sampleRate, 7044.0f, 0.7f, 0.0f, FilterType::HighShelf);
     }
 
     void process(juce::AudioBuffer<float>& buffer, float sr,
-                 float lowGainDB, float lowFreq,
-                 float midGainDB, float midFreq,
-                 float highGainDB, float highFreq)
+                 float lowGainDB, float lowFreq, float lowQ,
+                 float midGainDB, float midFreq, float midQ,
+                 float highGainDB, float highFreq, float highQ)
     {
-        // Actualizar coeficientes para ambos canales (idénticos)
-        updateFilter(eqChainLeft.get<0>(), sr, lowFreq, 0.5f, lowGainDB, FilterType::LowShelf);
-        updateFilter(eqChainLeft.get<1>(), sr, midFreq, 1.0f, midGainDB, FilterType::Peak);
-        updateFilter(eqChainLeft.get<2>(), sr, highFreq, 0.5f, highGainDB, FilterType::HighShelf);
+        // Actualizar coeficientes para ambos canales (idénticos) usando Q dinámica
+        updateFilter(eqChainLeft.get<0>(), sr, lowFreq, lowQ, lowGainDB, FilterType::LowShelf);
+        updateFilter(eqChainLeft.get<1>(), sr, midFreq, midQ, midGainDB, FilterType::Peak);
+        updateFilter(eqChainLeft.get<2>(), sr, highFreq, highQ, highGainDB, FilterType::HighShelf);
 
-        updateFilter(eqChainRight.get<0>(), sr, lowFreq, 0.5f, lowGainDB, FilterType::LowShelf);
-        updateFilter(eqChainRight.get<1>(), sr, midFreq, 1.0f, midGainDB, FilterType::Peak);
-        updateFilter(eqChainRight.get<2>(), sr, highFreq, 0.5f, highGainDB, FilterType::HighShelf);
+        updateFilter(eqChainRight.get<0>(), sr, lowFreq, lowQ, lowGainDB, FilterType::LowShelf);
+        updateFilter(eqChainRight.get<1>(), sr, midFreq, midQ, midGainDB, FilterType::Peak);
+        updateFilter(eqChainRight.get<2>(), sr, highFreq, highQ, highGainDB, FilterType::HighShelf);
 
         // Crear AudioBlock completo y obtener bloques individuales por canal
         juce::dsp::AudioBlock<float> fullBlock(buffer);

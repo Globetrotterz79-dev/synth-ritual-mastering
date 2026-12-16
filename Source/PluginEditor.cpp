@@ -127,6 +127,22 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     eqKnobsPanel.addAndMakeVisible(highFreqLabel);
     eqKnobsPanel.addAndMakeVisible(highFreqValue);
 
+    // ===== NUEVO: Perillas de Q (Ancho de banda) =====
+    createKnob(lowQSlider, lowQLabel, lowQValue, "lowQ", "LOW Q", "");
+    eqKnobsPanel.addAndMakeVisible(lowQSlider);
+    eqKnobsPanel.addAndMakeVisible(lowQLabel);
+    eqKnobsPanel.addAndMakeVisible(lowQValue);
+
+    createKnob(midQSlider, midQLabel, midQValue, "midQ", "MID Q", "");
+    eqKnobsPanel.addAndMakeVisible(midQSlider);
+    eqKnobsPanel.addAndMakeVisible(midQLabel);
+    eqKnobsPanel.addAndMakeVisible(midQValue);
+
+    createKnob(highQSlider, highQLabel, highQValue, "highQ", "HIGH Q", "");
+    eqKnobsPanel.addAndMakeVisible(highQSlider);
+    eqKnobsPanel.addAndMakeVisible(highQLabel);
+    eqKnobsPanel.addAndMakeVisible(highQValue);
+
     // Imager
     createKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, "lowWidth", "LOW WIDTH", " %");
     imagerPanel.addAndMakeVisible(lowWidthSlider);
@@ -165,7 +181,6 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     imagerActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "imagerActive", imagerActiveBtn);
 
     // ===== TAPE SATURATION =====
-    // Título de la sección Tape (USANDO los miembros de la clase, NO variables locales)
     tapeSectionTitle.setText("VINTAGE TAPE SATURATOR", juce::NotificationType::dontSendNotification);
     tapeSectionTitle.setJustificationType(juce::Justification::centredLeft);
     tapeSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
@@ -320,6 +335,27 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(midFreqSlider, midFreqLabel, midFreqValue, eqStartX + (knobSize + spacing) * 3, eqStartY);
     positionKnob(highGainSlider, highGainLabel, highGainValue, eqStartX + (knobSize + spacing) * 4, eqStartY);
     positionKnob(highFreqSlider, highFreqLabel, highFreqValue, eqStartX + (knobSize + spacing) * 5, eqStartY);
+
+    // ===== NUEVO: Perillas de Q (segunda fila, más pequeñitas) =====
+    int qKnobSize = 60;
+    int qSpacing = 40;
+    int qValueBoxHeight = 22;
+
+    auto positionSmallKnob = [qKnobSize, qValueBoxHeight](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel, int x, int y)
+    {
+        slider.setBounds(x, y, qKnobSize, qKnobSize);
+        nameLabel.setBounds(x, y + qKnobSize + 5, qKnobSize, 15);
+        valueLabel.setBounds(x + 5, y + qKnobSize + 22, qKnobSize - 10, qValueBoxHeight);
+    };
+
+    int totalQBlockWidth = (3 * qKnobSize) + (2 * qSpacing);
+    int qStartX = (panelWidth - totalQBlockWidth) / 2;
+    if (qStartX < 10) qStartX = 10;
+    int qStartY = eqStartY + knobSize + 50;
+
+    positionSmallKnob(lowQSlider, lowQLabel, lowQValue, qStartX, qStartY);
+    positionSmallKnob(midQSlider, midQLabel, midQValue, qStartX + (qKnobSize + qSpacing), qStartY);
+    positionSmallKnob(highQSlider, highQLabel, highQValue, qStartX + (qKnobSize + qSpacing) * 2, qStartY);
 
     // ===== IMAGER: perillas centradas debajo de cada tarjeta =====
     int imgCompX = 20;

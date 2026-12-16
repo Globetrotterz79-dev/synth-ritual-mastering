@@ -5,7 +5,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "SpectrumAnalyzerComponent.h"
 #include "StereoImagerComponent.h"
-#include "TapeSaturationComponent.h"  // <-- AÑADIDO
+#include "TapeSaturationComponent.h"
 
 // ============================================================================
 // CLASES AUXILIARES
@@ -71,7 +71,7 @@ public:
     }
 };
 
-// Visualizador con curva de respuesta suave + escala de frecuencias + clamp para evitar desbordamiento
+// Visualizador con curva de respuesta suave + escala de frecuencias + letras A, B, C
 class EQVisualizer : public juce::Component, public juce::Timer
 {
 public:
@@ -116,17 +116,23 @@ public:
         };
 
         float lowG = getVal("lowGain", 0.0f), lowF = getVal("lowFreq", 100.0f);
+        float lowQ = getVal("lowQ", 0.7f);
         float midG = getVal("midGain", 0.0f), midF = getVal("midFreq", 1152.0f);
+        float midQ = getVal("midQ", 1.0f);
         float highG = getVal("highGain", 0.0f), highF = getVal("highFreq", 7044.0f);
+        float highQ = getVal("highQ", 0.7f);
 
         // Línea 0dB
         g.setColour(juce::Colour(0xFF333333));
         g.drawLine(leftPad, midY, bounds.getWidth() - rightPad, midY, 1.0f);
 
-        // Curva
-        auto bell = [](float freq, float center, float gain) -> float {
+        // Curva (ahora tiene en cuenta la Q para estrechar/ensanchar)
+        auto bell = [](float freq, float center, float gain, float q) -> float {
+            if (gain == 0.0f) return 0.0f;
             float ratio = std::log2(freq / center);
-            return gain * std::exp(-(ratio * ratio) / 2.0f);
+            // A mayor Q, más estrecha es la campana visualmente
+            float qFactor = q * 1.5f; 
+            return gain * std::exp(-(ratio * ratio) * qFactor);
         };
 
         juce::Path curve;
@@ -134,7 +140,7 @@ public:
         {
             float x = leftPad + (usableW * i / 240.0f);
             float f = xToFreq(x);
-            float total = bell(f, lowF, lowG) + bell(f, midF, midG) + bell(f, highF, highG);
+            float total = bell(f, lowF, lowG, lowQ) + bell(f, midF, midG, midQ) + bell(f, highF, highG, highQ);
             float y = gainToY(total);
             if (i == 0) curve.startNewSubPath(x, y);
             else curve.lineTo(x, y);
@@ -142,21 +148,32 @@ public:
         g.setColour(juce::Colour(0xFF00D4FF));
         g.strokePath(curve, juce::PathStrokeType(2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-        // Puntos (también con clamp)
+        // Puntos con etiquetas A, B, C
         const float dashes[] = { 2.0f, 2.0f };
-        auto drawNode = [&](float f, float gain) {
+        auto drawNode = [&](float f, float gain, const juce::String& label) {
             float x = freqToX(f);
             float y = gainToY(gain);
+            
+            // Línea punteada vertical
             g.setColour(juce::Colour(0xFF444444));
             g.drawDashedLine(juce::Line<float>(x, 14.0f, x, graphArea - 14.0f), dashes, 2, 1.0f);
+            
+            // Punto cian con borde blanco
             g.setColour(juce::Colour(0xFF00D4FF));
             g.fillEllipse(x - 6.0f, y - 6.0f, 12.0f, 12.0f);
             g.setColour(juce::Colour(0xFFFFFFFF));
             g.drawEllipse(x - 6.0f, y - 6.0f, 12.0f, 12.0f, 1.5f);
+
+            // Letra A, B o C moviéndose con el punto
+            g.setColour(juce::Colour(0xFF00D4FF));
+            g.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
+            // Offset de 12px a la derecha para que no tape el punto
+            g.drawText(label, juce::Rectangle<float>(x + 12.0f, y - 12.0f, 20.0f, 24.0f), juce::Justification::centredLeft);
         };
-        drawNode(lowF, lowG);
-        drawNode(midF, midG);
-        drawNode(highF, highG);
+        
+        drawNode(lowF, lowG, "A");
+        drawNode(midF, midG, "B");
+        drawNode(highF, highG, "C");
 
         // Escala X
         float freqMarkers[] = { 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000 };
@@ -278,39 +295,37 @@ private:
     RoundedPanel eqKnobsPanel;
     EQVisualizer eqVisualizer;
 
-    // NUEVO: Botón ACTIVE de la sección EQ
+    // Botones ACTIVE
     juce::TextButton eqActiveBtn;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> eqActiveAttachment;
 
-    // NUEVO: Botón ACTIVE de la sección Stereo Imager
     juce::TextButton imagerActiveBtn;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> imagerActiveAttachment;
 
-    // NUEVO: Botón ACTIVE de la sección Tape Saturation
     juce::TextButton tapeActiveBtn;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> tapeActiveAttachment;
 
-    // NUEVO: Títulos de la sección Tape (AÑADIDOS - faltaban)
     juce::Label tapeSectionTitle;
     juce::Label tapeSectionSubtitle;
-
-    // NUEVO: Componente visual de Tape Saturation (carretes)
     TapeSaturationComponent tapeSaturationComponent;
 
     juce::Label headerLabel;
     juce::TextButton activeButton;
     LevelMeter levelMeter;
-    // NUEVO: Componente del Spectrum Analyzer
     SpectrumAnalyzerComponent spectrumAnalyzerComponent;
-    // NUEVO: Componente del Stereo Imager (tarjetas moradas)
     StereoImagerComponent stereoImagerComponent;
 
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> activeAttachment;
 
-    // EQ
+    // EQ Sliders y Labels
     juce::Slider lowGainSlider, lowFreqSlider, midGainSlider, midFreqSlider, highGainSlider, highFreqSlider;
     juce::Label lowGainLabel, lowFreqLabel, midGainLabel, midFreqLabel, highGainLabel, highFreqLabel;
     juce::Label lowGainValue, lowFreqValue, midGainValue, midFreqValue, highGainValue, highFreqValue;
+
+    // NUEVO: Sliders y Labels para Q (Ancho de banda)
+    juce::Slider lowQSlider, midQSlider, highQSlider;
+    juce::Label lowQLabel, midQLabel, highQLabel;
+    juce::Label lowQValue, midQValue, highQValue;
 
     // Imager
     juce::Slider lowWidthSlider, midWidthSlider, highWidthSlider;
