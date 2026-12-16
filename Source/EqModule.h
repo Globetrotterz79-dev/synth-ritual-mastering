@@ -45,13 +45,17 @@ public:
         updateFilter(eqChainRight.get<1>(), sr, midFreq, 1.0f, midGainDB, FilterType::Peak);
         updateFilter(eqChainRight.get<2>(), sr, highFreq, 0.5f, highGainDB, FilterType::HighShelf);
 
+        // Crear AudioBuffer temporal de 1 canal para procesar cada canal por separado
+        juce::AudioBuffer<float> leftBuffer(buffer.getWritePointer(0), 1, buffer.getNumSamples());
+        juce::AudioBuffer<float> rightBuffer(buffer.getWritePointer(1), 1, buffer.getNumSamples());
+
         // Procesar canal izquierdo
-        juce::dsp::AudioBlock<float> leftBlock(buffer.getArrayOfWritePointers()[0], 1, buffer.getNumSamples());
+        juce::dsp::AudioBlock<float> leftBlock(leftBuffer);
         juce::dsp::ProcessContextReplacing<float> leftContext(leftBlock);
         eqChainLeft.process(leftContext);
 
         // Procesar canal derecho
-        juce::dsp::AudioBlock<float> rightBlock(buffer.getArrayOfWritePointers()[1], 1, buffer.getNumSamples());
+        juce::dsp::AudioBlock<float> rightBlock(rightBuffer);
         juce::dsp::ProcessContextReplacing<float> rightContext(rightBlock);
         eqChainRight.process(rightContext);
     }
