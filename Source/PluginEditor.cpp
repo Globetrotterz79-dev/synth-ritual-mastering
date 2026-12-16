@@ -321,30 +321,42 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(highGainSlider, highGainLabel, highGainValue, eqStartX + (knobSize + spacing) * 4, eqStartY);
     positionKnob(highFreqSlider, highFreqLabel, highFreqValue, eqStartX + (knobSize + spacing) * 5, eqStartY);
 
-    // ===== IMAGER =====
-    int imgStartX = 200;
-    int imgStartY = 270;
-    positionKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, imgStartX, imgStartY);
-    positionKnob(midWidthSlider, midWidthLabel, midWidthValue, imgStartX + (knobSize + spacing) * 2, imgStartY);
-    positionKnob(highWidthSlider, highWidthLabel, highWidthValue, imgStartX + (knobSize + spacing) * 4, imgStartY);
+    // ===== IMAGER: perillas centradas debajo de cada tarjeta =====
+    int imgCompX = 20;
+    int imgCompW = contentW - 40;
+    int imgCardSpacing = 20;
+    int imgCardWidth = (imgCompW - (imgCardSpacing * 4)) / 3;
 
     imagerActiveBtn.setBounds(contentW - 110, 10, 90, 32);
-    stereoImagerComponent.setBounds(20, 50, juce::jmax(0, contentW - 40), 200);
+    stereoImagerComponent.setBounds(imgCompX, 50, juce::jmax(0, imgCompW), 200);
 
-    // ===== TAPE SATURATION =====
+    int imgKnobY = 260;
+    int imgCard0Center = imgCompX + imgCardSpacing + imgCardWidth / 2;
+    int imgCard1Center = imgCompX + imgCardSpacing + (imgCardWidth + imgCardSpacing) + imgCardWidth / 2;
+    int imgCard2Center = imgCompX + imgCardSpacing + (imgCardWidth + imgCardSpacing) * 2 + imgCardWidth / 2;
+
+    positionKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, imgCard0Center - knobSize / 2, imgKnobY);
+    positionKnob(midWidthSlider, midWidthLabel, midWidthValue, imgCard1Center - knobSize / 2, imgKnobY);
+    positionKnob(highWidthSlider, highWidthLabel, highWidthValue, imgCard2Center - knobSize / 2, imgKnobY);
+
+    // ===== TAPE: perillas centradas debajo de cada carrete =====
+    int tapeCompX = 20;
+    int tapeCompW = contentW - 40;
+
     tapeSectionTitle.setBounds(20, 15, 360, 25);
     tapeSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
     tapeActiveBtn.setBounds(contentW - 110, 10, 90, 32);
 
-    // Carretes de cinta (componente visual)
-    tapeSaturationComponent.setBounds(20, 50, juce::jmax(0, contentW - 40), 180);
+    tapeSaturationComponent.setBounds(tapeCompX, 50, juce::jmax(0, tapeCompW), 180);
 
-    // Perillas del Tape (debajo de los carretes)
-    int tapeStartX = 200;
-    int tapeStartY = 260;
-    positionKnob(tapeDriveSlider, tapeDriveLabel, tapeDriveValue, tapeStartX, tapeStartY);
-    positionKnob(warmthSlider, warmthLabel, warmthValue, tapeStartX + (knobSize + spacing) * 2, tapeStartY);
-    positionKnob(dryWetSlider, dryWetLabel, dryWetValue, tapeStartX + (knobSize + spacing) * 4, tapeStartY);
+    int tapeKnobY = 245;
+    int leftReelCenter = tapeCompX + tapeCompW / 4;
+    int fluxCenter = tapeCompX + tapeCompW / 2;
+    int rightReelCenter = tapeCompX + (3 * tapeCompW) / 4;
+
+    positionKnob(tapeDriveSlider, tapeDriveLabel, tapeDriveValue, leftReelCenter - knobSize / 2, tapeKnobY);
+    positionKnob(warmthSlider, warmthLabel, warmthValue, fluxCenter - knobSize / 2, tapeKnobY);
+    positionKnob(dryWetSlider, dryWetLabel, dryWetValue, rightReelCenter - knobSize / 2, tapeKnobY);
 
     // ===== COMPRESSOR =====
     int compStartX = 100;
