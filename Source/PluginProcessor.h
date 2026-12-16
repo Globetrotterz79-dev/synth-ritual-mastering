@@ -53,7 +53,10 @@ private:
 
     // Envelope del compresor
     float compEnvelope;
-    
+
+    // Estado del filtro de calidez (Tape Saturation) <-- NUEVO
+    float tapeLPFL = 0.0f;
+    float tapeLPFR = 0.0f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SynthRitualMasteringProcessor)
 };

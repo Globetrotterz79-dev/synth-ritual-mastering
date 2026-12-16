@@ -31,11 +31,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     params.push_back(std::make_unique<juce::AudioParameterFloat>("highWidth", "High Width", 
         juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 130.0f));
     
-    // Tape
+    // Tape - valores por defecto tipo referencia (Drive 35%, Warmth 40%, Dry/Wet 100%)
     params.push_back(std::make_unique<juce::AudioParameterFloat>("tapeDrive", "Tape Drive", 
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 0.0f));
-    params.push_back(std::make_unique<juce::AudioParameterFloat>("warmth", "Warmth", 
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 0.0f));
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 35.0f));  // <-- NUEVO: 35% por defecto
+    params.push_back(std::make_unique<juce::AudioParameterFloat>("warmth", "Warmth / Bias", 
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 40.0f));  // <-- NUEVO: 40% por defecto
     params.push_back(std::make_unique<juce::AudioParameterFloat>("dryWet", "Dry/Wet", 
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f));
     
@@ -62,7 +62,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     // Botón activo específico para la EQ
     params.push_back(std::make_unique<juce::AudioParameterBool>("eqActive", "EQ Active", true));
     
-    // Botón activo específico para el Stereo Imager <-- NUEVO
+    // Botón activo específico para el Stereo Imager
     params.push_back(std::make_unique<juce::AudioParameterBool>("imagerActive", "Imager Active", true));
     
     return { params.begin(), params.end() };
@@ -113,6 +113,10 @@ void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samples
     
     // Envelope del compresor
     compEnvelope = 0.0f;
+
+    // Reset del estado del filtro de calidez (Tape) <-- NUEVO
+    tapeLPFL = 0.0f;
+    tapeLPFR = 0.0f;
 }
 
 void SynthRitualMasteringProcessor::releaseResources()
@@ -173,7 +177,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         eqModule.process(buffer, sr, lowGainDB, lowFreq, midGainDB, midFreq, highGainDB, highFreq);
     }
     
-    // ===== 3. STEREO IMAGER (con bypass independiente) <-- NUEVO =====
+    // ===== 3. STEREO IMAGER (con bypass independiente) =====
     bool isImagerActive = *parameters.getRawParameterValue("imagerActive") > 0.5f;
     
     if (isImagerActive)
@@ -203,29 +207,46 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         }
     }
     
-    // ===== 4. TAPE SATURATION =====
+    // ===== 4. TAPE SATURATION (motor tipo cinta + calidez) <-- NUEVO =====
     auto* tapeDriveP = parameters.getRawParameterValue("tapeDrive");
     auto* warmthP = parameters.getRawParameterValue("warmth");
     auto* dryWetP = parameters.getRawParameterValue("dryWet");
-    
-    float drive = tapeDriveP ? tapeDriveP->load() / 100.0f : 0.0f;
-    float warmth = warmthP ? warmthP->load() / 100.0f : 0.0f;
-    float dryWet = dryWetP ? dryWetP->load() / 100.0f : 1.0f;
-    
-    if (drive > 0.01f)
+
+    float drive = tapeDriveP ? tapeDriveP->load() / 100.0f : 0.0f;   // 0..1
+    float warmth = warmthP ? warmthP->load() / 100.0f : 0.0f;        // 0..1
+    float dryWet = dryWetP ? dryWetP->load() / 100.0f : 1.0f;        // 0..1
+
+    // Armónicos: pares (calidez, término x*|x|) e impares (cuerpo, x^3)
+    float a = drive * 0.6f;
+    float b = drive * 0.5f;
+
+    // Filtro de calidez (paso-bajo de un polo): warmth 0 -> abierto, 1 -> oscuro
+    float cutoffHz = 18000.0f * std::pow(0.1f, warmth);
+    float alpha = 1.0f - std::exp(-2.0f * 3.14159265f * cutoffHz / sr);
+    alpha = juce::jlimit(0.0f, 1.0f, alpha);
+
+    if (drive > 0.001f || warmth > 0.001f)
     {
-        float driveAmount = 1.0f + drive * 5.0f;
-        
         for (int i = 0; i < numSamples; ++i)
         {
-            float L = leftData[i] * driveAmount;
-            float R = rightData[i] * driveAmount;
-            
-            float satL = std::tanh(L);
-            float satR = std::tanh(R);
-            
-            leftData[i] = leftData[i] * (1.0f - dryWet) + satL * dryWet;
-            rightData[i] = rightData[i] * (1.0f - dryWet) + satR * dryWet;
+            float L = leftData[i];
+            float R = rightData[i];
+
+            // Curva de cinta (unity en señal baja, ~+1 dB max en media)
+            float satL = L + a * L * std::abs(L) + b * L * L * L;
+            float satR = R + a * R * std::abs(R) + b * R * R * R;
+
+            // Soft clip final: no deja pasar de ~1.0 (protege el nivel)
+            satL = satL / (1.0f + 0.5f * std::abs(satL));
+            satR = satR / (1.0f + 0.5f * std::abs(satR));
+
+            // Calidez: filtro paso-bajo sobre la señal saturada
+            tapeLPFL += alpha * (satL - tapeLPFL);
+            tapeLPFR += alpha * (satR - tapeLPFR);
+
+            // Mezcla dry/wet
+            leftData[i] = L * (1.0f - dryWet) + tapeLPFL * dryWet;
+            rightData[i] = R * (1.0f - dryWet) + tapeLPFR * dryWet;
         }
     }
     
