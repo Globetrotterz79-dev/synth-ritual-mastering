@@ -79,8 +79,8 @@ public:
                        bool isMouseOver, bool isMouseDown, juce::Graphics& g) override
     {
         auto bounds = button.getLocalBounds().toFloat();
-        bool isSelected = bar.isTabSelected(button.getTabIndex());
-        int tabIndex = button.getTabIndex();
+        // Las pestañas de JUCE son toggle buttons: getToggleState() = true si está activa
+        bool isSelected = button.getToggleState();
 
         // Fondo del botón
         g.setColour(isSelected ? juce::Colour(0xFF1a1a1a) : juce::Colour(0xFF0a0a0a));
@@ -94,16 +94,16 @@ public:
         // Rayita de color debajo si está seleccionado
         if (isSelected)
         {
+            // Obtener el índice buscando el nombre del botón
             juce::Colour tabColour;
-            switch (tabIndex)
-            {
-                case 0: tabColour = juce::Colour(0xFF00D4FF); break; // EQ - azul
-                case 1: tabColour = juce::Colour(0xFF9D4EDD); break; // Imager - morado
-                case 2: tabColour = juce::Colour(0xFFFF6B00); break; // Tape - naranja
-                case 3: tabColour = juce::Colour(0xFF2EC4B6); break; // Comp - teal
-                case 4: tabColour = juce::Colour(0xFFFF006E); break; // Limiter - rosa
-                default: tabColour = juce::Colour(0xFF888888); break;
-            }
+            juce::String name = button.getButtonText();
+            if (name.contains("EQ")) tabColour = juce::Colour(0xFF00D4FF);
+            else if (name.contains("Imager")) tabColour = juce::Colour(0xFF9D4EDD);
+            else if (name.contains("Tape")) tabColour = juce::Colour(0xFFFF6B00);
+            else if (name.contains("Compressor")) tabColour = juce::Colour(0xFF2EC4B6);
+            else if (name.contains("Limiter")) tabColour = juce::Colour(0xFFFF006E);
+            else tabColour = juce::Colour(0xFF888888);
+
             g.setColour(tabColour);
             g.fillRect(bounds.removeFromBottom(3.0f));
         }

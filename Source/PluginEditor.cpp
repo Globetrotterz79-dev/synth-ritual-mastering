@@ -94,7 +94,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
         slider.addListener(updater.get());
         valueUpdaters.push_back(std::move(updater));
 
-        valueLabel.setText(slider.getTextFromValue(slider->getValue()) + valueSuffix,
+        valueLabel.setText(slider.getTextFromValue(slider.getValue()) + valueSuffix,
                           juce::NotificationType::dontSendNotification);
     };
 
