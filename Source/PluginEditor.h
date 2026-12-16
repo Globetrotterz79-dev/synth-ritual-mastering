@@ -71,45 +71,6 @@ public:
     }
 };
 
-// NUEVO: LookAndFeel custom para las pestañas con rayita de color
-class CustomTabLookAndFeel : public juce::LookAndFeel_V4
-{
-public:
-    void drawTabButton(juce::TabbedButtonBar& bar, juce::Button& button,
-                       bool isMouseOver, bool isMouseDown, juce::Graphics& g) override
-    {
-        auto bounds = button.getLocalBounds().toFloat();
-        // Las pestañas de JUCE son toggle buttons: getToggleState() = true si está activa
-        bool isSelected = button.getToggleState();
-
-        // Fondo del botón
-        g.setColour(isSelected ? juce::Colour(0xFF1a1a1a) : juce::Colour(0xFF0a0a0a));
-        g.fillRect(bounds);
-
-        // Texto
-        g.setColour(isSelected ? juce::Colour(0xFFFFFFFF) : juce::Colour(0xFF888888));
-        g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
-        g.drawText(button.getButtonText(), bounds, juce::Justification::centred);
-
-        // Rayita de color debajo si está seleccionado
-        if (isSelected)
-        {
-            // Obtener el índice buscando el nombre del botón
-            juce::Colour tabColour;
-            juce::String name = button.getButtonText();
-            if (name.contains("EQ")) tabColour = juce::Colour(0xFF00D4FF);
-            else if (name.contains("Imager")) tabColour = juce::Colour(0xFF9D4EDD);
-            else if (name.contains("Tape")) tabColour = juce::Colour(0xFFFF6B00);
-            else if (name.contains("Compressor")) tabColour = juce::Colour(0xFF2EC4B6);
-            else if (name.contains("Limiter")) tabColour = juce::Colour(0xFFFF006E);
-            else tabColour = juce::Colour(0xFF888888);
-
-            g.setColour(tabColour);
-            g.fillRect(bounds.removeFromBottom(3.0f));
-        }
-    }
-};
-
 // Visualizador con curva de respuesta suave + escala de frecuencias + letras A, B, C
 class EQVisualizer : public juce::Component, public juce::Timer
 {
@@ -323,9 +284,6 @@ public:
 private:
     SynthRitualMasteringProcessor& processorRef;
     CustomLookAndFeel customLookAndFeel;
-
-    // NUEVO: LookAndFeel custom para las pestañas con rayitas de color
-    CustomTabLookAndFeel customTabLookAndFeel;
 
     juce::TabbedComponent tabbedComp;
     DarkPanel eqPanel, imagerPanel, tapePanel, compPanel, limiterPanel;
