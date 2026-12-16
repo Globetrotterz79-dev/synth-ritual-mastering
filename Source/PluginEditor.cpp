@@ -158,6 +158,9 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     midWidthSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF9D4EDD));
     highWidthSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF9D4EDD));
 
+    // Conectar los sliders reales al componente visual del imager
+    stereoImagerComponent.setSliders(&lowWidthSlider, &midWidthSlider, &highWidthSlider);
+
     // Componente visual del imager (tarjetas) - añadido ANTES del botón
     imagerPanel.addAndMakeVisible(stereoImagerComponent);
 
