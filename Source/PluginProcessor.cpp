@@ -207,7 +207,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         }
     }
     
-    // ===== 4. TAPE SATURATION (motor agresivo + compensación fuerte) =====
+    // ===== 4. TAPE SATURATION (motor agresivo + compensación de -7dB) =====
     auto* tapeDriveP = parameters.getRawParameterValue("tapeDrive");
     auto* warmthP = parameters.getRawParameterValue("warmth");
     auto* dryWetP = parameters.getRawParameterValue("dryWet");
@@ -224,8 +224,8 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     float alpha = 1.0f - std::exp(-2.0f * 3.14159265f * cutoffHz / sr);
     alpha = juce::jlimit(0.0f, 0.95f, alpha);
 
-    // Compensación de ganancia MUCHO más fuerte: baja el output para no subir la cadena
-    float outputGain = 1.0f / (1.0f + drive * 5.0f);
+    // Compensación de ganancia: -7dB fijos + corte progresivo por drive
+    float outputGain = juce::Decibels::decibelsToGain(-7.0f) / (1.0f + drive * 5.0f);
 
     if (drive > 0.001f || warmth > 0.001f)
     {
@@ -248,7 +248,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
             satL = satL * 0.7f + squareL * 0.3f * drive;
             satR = satR * 0.7f + squareR * 0.3f * drive;
 
-            // 4. Compensación de ganancia (más fuerte que antes)
+            // 4. Compensación de ganancia (-7dB + drive)
             satL *= outputGain;
             satR *= outputGain;
 
