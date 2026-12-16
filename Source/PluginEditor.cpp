@@ -307,7 +307,8 @@ void SynthRitualMasteringEditor::resized()
 
     eqVisualizer.setBounds(20, 50, juce::jmax(0, contentW - 40), 200);
 
-    int knobsTop = 270;
+    // <-- CAMBIO 1: knobsTop 270 -> 256 (recupera el hueco muerto entre visualizador y panel)
+    int knobsTop = 256;
     int knobsH = juce::jmax(150, contentH - knobsTop - 10);
     eqKnobsPanel.setBounds(20, knobsTop, juce::jmax(0, contentW - 40), knobsH);
 
@@ -337,15 +338,19 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(highFreqSlider, highFreqLabel, highFreqValue, eqStartX + (knobSize + spacing) * 5, eqStartY);
 
     // ===== NUEVO: Perillas de Q (segunda fila, más pequeñitas) =====
-    int qKnobSize = 60;
+    // <-- CAMBIO 2: qKnobSize 60 -> 50
+    int qKnobSize = 50;
     int qSpacing = 40;
-    int qValueBoxHeight = 22;
+    // <-- CAMBIO 3: qValueBoxHeight 22 -> 20
+    int qValueBoxHeight = 20;
 
     auto positionSmallKnob = [qKnobSize, qValueBoxHeight](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel, int x, int y)
     {
         slider.setBounds(x, y, qKnobSize, qKnobSize);
-        nameLabel.setBounds(x, y + qKnobSize + 5, qKnobSize, 15);
-        valueLabel.setBounds(x + 5, y + qKnobSize + 22, qKnobSize - 10, qValueBoxHeight);
+        // <-- CAMBIO: label más pegado (y+qKnobSize+3) y algo más bajo (14)
+        nameLabel.setBounds(x, y + qKnobSize + 3, qKnobSize, 14);
+        // <-- CAMBIO: value más pegado (y+qKnobSize+18)
+        valueLabel.setBounds(x + 5, y + qKnobSize + 18, qKnobSize - 10, qValueBoxHeight);
     };
 
     int totalQBlockWidth = (3 * qKnobSize) + (2 * qSpacing);
