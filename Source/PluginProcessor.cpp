@@ -207,7 +207,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         }
     }
     
-    // ===== 4. TAPE SATURATION (motor tipo cinta + calidez) <-- NUEVO =====
+    // ===== 4. TAPE SATURATION (motor tipo IVGI: pre-gain + distorsión agresiva + calidez) =====
     auto* tapeDriveP = parameters.getRawParameterValue("tapeDrive");
     auto* warmthP = parameters.getRawParameterValue("warmth");
     auto* dryWetP = parameters.getRawParameterValue("dryWet");
@@ -216,14 +216,20 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     float warmth = warmthP ? warmthP->load() / 100.0f : 0.0f;        // 0..1
     float dryWet = dryWetP ? dryWetP->load() / 100.0f : 1.0f;        // 0..1
 
-    // Armónicos: pares (calidez, término x*|x|) e impares (cuerpo, x^3)
-    float a = drive * 0.6f;
-    float b = drive * 0.5f;
+    // Pre-gain: amplifica la señal ANTES de saturar (la clave del IVGI)
+    float preGain = 1.0f + drive * 4.0f;  // de 1x (drive 0%) a 5x (drive 100%)
 
-    // Filtro de calidez (paso-bajo de un polo): warmth 0 -> abierto, 1 -> oscuro
-    float cutoffHz = 18000.0f * std::pow(0.1f, warmth);
+    // Coeficientes de distorsión (mucho más agresivos que antes)
+    float a = drive * 3.0f;  // armónicos pares (calidez)
+    float b = drive * 2.0f;  // armónicos impares (cuerpo)
+
+    // Filtro de calidez más efectivo: de 20kHz (brillante) a ~1kHz (oscuro)
+    float cutoffHz = 20000.0f * std::pow(0.05f, warmth);
     float alpha = 1.0f - std::exp(-2.0f * 3.14159265f * cutoffHz / sr);
-    alpha = juce::jlimit(0.0f, 1.0f, alpha);
+    alpha = juce::jlimit(0.0f, 0.95f, alpha);
+
+    // Post-gain de compensación: baja el volumen para no subir la cadena (+1 dB máx)
+    float postGain = 1.0f / (1.0f + drive * 0.5f);
 
     if (drive > 0.001f || warmth > 0.001f)
     {
@@ -232,19 +238,27 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
             float L = leftData[i];
             float R = rightData[i];
 
-            // Curva de cinta (unity en señal baja, ~+1 dB max en media)
-            float satL = L + a * L * std::abs(L) + b * L * L * L;
-            float satR = R + a * R * std::abs(R) + b * R * R * R;
+            // 1. Pre-gain: "calentamos" la señal antes de saturar
+            float hotL = L * preGain;
+            float hotR = R * preGain;
 
-            // Soft clip final: no deja pasar de ~1.0 (protege el nivel)
-            satL = satL / (1.0f + 0.5f * std::abs(satL));
-            satR = satR / (1.0f + 0.5f * std::abs(satR));
+            // 2. Curva de cinta: mezcla de armónicos pares e impares
+            float satL = hotL + a * hotL * std::abs(hotL) + b * hotL * hotL * hotL;
+            float satR = hotR + a * hotR * std::abs(hotR) + b * hotR * hotR * hotR;
 
-            // Calidez: filtro paso-bajo sobre la señal saturada
+            // 3. Soft clip suave (protege el nivel sin "aplastar" como tanh)
+            satL = satL / (1.0f + std::abs(satL) * 0.3f);
+            satR = satR / (1.0f + std::abs(satR) * 0.3f);
+
+            // 4. Post-gain: compensamos para no subir la cadena
+            satL *= postGain;
+            satR *= postGain;
+
+            // 5. Filtro de calidez (paso-bajo sobre la señal saturada)
             tapeLPFL += alpha * (satL - tapeLPFL);
             tapeLPFR += alpha * (satR - tapeLPFR);
 
-            // Mezcla dry/wet
+            // 6. Mezcla dry/wet
             leftData[i] = L * (1.0f - dryWet) + tapeLPFL * dryWet;
             rightData[i] = R * (1.0f - dryWet) + tapeLPFR * dryWet;
         }
