@@ -165,15 +165,13 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     imagerActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "imagerActive", imagerActiveBtn);
 
     // ===== TAPE SATURATION =====
-    // Título de la sección Tape
-    juce::Label tapeSectionTitle;
+    // Título de la sección Tape (USANDO los miembros de la clase, NO variables locales)
     tapeSectionTitle.setText("VINTAGE TAPE SATURATOR", juce::NotificationType::dontSendNotification);
     tapeSectionTitle.setJustificationType(juce::Justification::centredLeft);
     tapeSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
     tapeSectionTitle.setColour(juce::Label::textColourId, juce::Colour(0xFFFF6B00));
     tapePanel.addAndMakeVisible(tapeSectionTitle);
 
-    juce::Label tapeSectionSubtitle;
     tapeSectionSubtitle.setText("Asymmetric Bias & Harmonic Warmth", juce::NotificationType::dontSendNotification);
     tapeSectionSubtitle.setJustificationType(juce::Justification::centredLeft);
     tapeSectionSubtitle.setFont(juce::Font(juce::FontOptions(11.0f)));
@@ -334,7 +332,6 @@ void SynthRitualMasteringEditor::resized()
     stereoImagerComponent.setBounds(20, 50, juce::jmax(0, contentW - 40), 200);
 
     // ===== TAPE SATURATION =====
-    // Título y subtítulo
     tapeSectionTitle.setBounds(20, 15, 360, 25);
     tapeSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
     tapeActiveBtn.setBounds(contentW - 110, 10, 90, 32);

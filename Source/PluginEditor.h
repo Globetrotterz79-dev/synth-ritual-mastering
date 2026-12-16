@@ -5,6 +5,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "SpectrumAnalyzerComponent.h"
 #include "StereoImagerComponent.h"
+#include "TapeSaturationComponent.h"  // <-- AÑADIDO
 
 // ============================================================================
 // CLASES AUXILIARES
@@ -105,7 +106,6 @@ public:
             return leftPad + t * usableW;
         };
         auto gainToY = [&](float gain) -> float {
-            // CLAMP: limitar la ganancia a ±24 dB para que nunca se salga de la pantalla
             float clampedGain = juce::jlimit(-24.0f, 24.0f, gain);
             return midY - (clampedGain / 24.0f) * ampScale;
         };
@@ -135,7 +135,7 @@ public:
             float x = leftPad + (usableW * i / 240.0f);
             float f = xToFreq(x);
             float total = bell(f, lowF, lowG) + bell(f, midF, midG) + bell(f, highF, highG);
-            float y = gainToY(total);  // Ahora con clamp integrado
+            float y = gainToY(total);
             if (i == 0) curve.startNewSubPath(x, y);
             else curve.lineTo(x, y);
         }
@@ -146,7 +146,7 @@ public:
         const float dashes[] = { 2.0f, 2.0f };
         auto drawNode = [&](float f, float gain) {
             float x = freqToX(f);
-            float y = gainToY(gain);  // Ahora con clamp integrado
+            float y = gainToY(gain);
             g.setColour(juce::Colour(0xFF444444));
             g.drawDashedLine(juce::Line<float>(x, 14.0f, x, graphArea - 14.0f), dashes, 2, 1.0f);
             g.setColour(juce::Colour(0xFF00D4FF));
@@ -289,6 +289,10 @@ private:
     // NUEVO: Botón ACTIVE de la sección Tape Saturation
     juce::TextButton tapeActiveBtn;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> tapeActiveAttachment;
+
+    // NUEVO: Títulos de la sección Tape (AÑADIDOS - faltaban)
+    juce::Label tapeSectionTitle;
+    juce::Label tapeSectionSubtitle;
 
     // NUEVO: Componente visual de Tape Saturation (carretes)
     TapeSaturationComponent tapeSaturationComponent;
