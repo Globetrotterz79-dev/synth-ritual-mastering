@@ -65,6 +65,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     // Botón activo específico para el Stereo Imager
     params.push_back(std::make_unique<juce::AudioParameterBool>("imagerActive", "Imager Active", true));
     
+    // Botón activo específico para la Tape Saturation
+    params.push_back(std::make_unique<juce::AudioParameterBool>("tapeActive", "Tape Active", true));
+    
     return { params.begin(), params.end() };
 }
 
@@ -207,58 +210,52 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         }
     }
     
-    // ===== 4. TAPE SATURATION (motor agresivo + compensación de -7dB) =====
-    auto* tapeDriveP = parameters.getRawParameterValue("tapeDrive");
-    auto* warmthP = parameters.getRawParameterValue("warmth");
-    auto* dryWetP = parameters.getRawParameterValue("dryWet");
-
-    float drive = tapeDriveP ? tapeDriveP->load() / 100.0f : 0.0f;   // 0..1
-    float warmth = warmthP ? warmthP->load() / 100.0f : 0.0f;        // 0..1
-    float dryWet = dryWetP ? dryWetP->load() / 100.0f : 1.0f;        // 0..1
-
-    // Pre-gain MUY agresivo: de 1x (drive 0%) a 30x (drive 100%)
-    float preGain = 1.0f + drive * 29.0f;
-
-    // Filtro de calidez: de 20kHz (brillante) a 500Hz (oscuro)
-    float cutoffHz = 20000.0f * std::pow(0.025f, warmth);
-    float alpha = 1.0f - std::exp(-2.0f * 3.14159265f * cutoffHz / sr);
-    alpha = juce::jlimit(0.0f, 0.95f, alpha);
-
-    // Compensación de ganancia: -7dB fijos + corte progresivo por drive
-    float outputGain = juce::Decibels::decibelsToGain(-7.0f) / (1.0f + drive * 5.0f);
-
-    if (drive > 0.001f || warmth > 0.001f)
+    // ===== 4. TAPE SATURATION (con bypass independiente) =====
+    bool isTapeActive = *parameters.getRawParameterValue("tapeActive") > 0.5f;
+    
+    if (isTapeActive)
     {
-        for (int i = 0; i < numSamples; ++i)
+        auto* tapeDriveP = parameters.getRawParameterValue("tapeDrive");
+        auto* warmthP = parameters.getRawParameterValue("warmth");
+        auto* dryWetP = parameters.getRawParameterValue("dryWet");
+
+        float drive = tapeDriveP ? tapeDriveP->load() / 100.0f : 0.0f;
+        float warmth = warmthP ? warmthP->load() / 100.0f : 0.0f;
+        float dryWet = dryWetP ? dryWetP->load() / 100.0f : 1.0f;
+
+        float preGain = 1.0f + drive * 29.0f;
+        float cutoffHz = 20000.0f * std::pow(0.025f, warmth);
+        float alpha = 1.0f - std::exp(-2.0f * 3.14159265f * cutoffHz / sr);
+        alpha = juce::jlimit(0.0f, 0.95f, alpha);
+        float outputGain = juce::Decibels::decibelsToGain(-7.0f) / (1.0f + drive * 5.0f);
+
+        if (drive > 0.001f || warmth > 0.001f)
         {
-            float L = leftData[i];
-            float R = rightData[i];
+            for (int i = 0; i < numSamples; ++i)
+            {
+                float L = leftData[i];
+                float R = rightData[i];
 
-            // 1. Pre-gain: señal entra hirviendo
-            float hotL = L * preGain;
-            float hotR = R * preGain;
+                float hotL = L * preGain;
+                float hotR = R * preGain;
 
-            // 2. Saturación agresiva tipo tanh
-            float satL = std::tanh(hotL * 0.5f) * 2.0f;
-            float satR = std::tanh(hotR * 0.5f) * 2.0f;
+                float satL = std::tanh(hotL * 0.5f) * 2.0f;
+                float satR = std::tanh(hotR * 0.5f) * 2.0f;
 
-            // 3. Wave shaping para más armónicos
-            float squareL = std::tanh(hotL * 2.0f);
-            float squareR = std::tanh(hotR * 2.0f);
-            satL = satL * 0.7f + squareL * 0.3f * drive;
-            satR = satR * 0.7f + squareR * 0.3f * drive;
+                float squareL = std::tanh(hotL * 2.0f);
+                float squareR = std::tanh(hotR * 2.0f);
+                satL = satL * 0.7f + squareL * 0.3f * drive;
+                satR = satR * 0.7f + squareR * 0.3f * drive;
 
-            // 4. Compensación de ganancia (-7dB + drive)
-            satL *= outputGain;
-            satR *= outputGain;
+                satL *= outputGain;
+                satR *= outputGain;
 
-            // 5. Filtro de calidez
-            tapeLPFL += alpha * (satL - tapeLPFL);
-            tapeLPFR += alpha * (satR - tapeLPFR);
+                tapeLPFL += alpha * (satL - tapeLPFL);
+                tapeLPFR += alpha * (satR - tapeLPFR);
 
-            // 6. Mezcla dry/wet
-            leftData[i] = L * (1.0f - dryWet) + tapeLPFL * dryWet;
-            rightData[i] = R * (1.0f - dryWet) + tapeLPFR * dryWet;
+                leftData[i] = L * (1.0f - dryWet) + tapeLPFL * dryWet;
+                rightData[i] = R * (1.0f - dryWet) + tapeLPFR * dryWet;
+            }
         }
     }
     

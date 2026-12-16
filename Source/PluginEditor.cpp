@@ -60,16 +60,6 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     eqPanel.addAndMakeVisible(eqActiveBtn);
     eqActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "eqActive", eqActiveBtn);
 
-    // Botón ACTIVE del Stereo Imager
-    imagerActiveBtn.setButtonText("ACTIVE");
-    imagerActiveBtn.setClickingTogglesState(true);
-    imagerActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
-    imagerActiveBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
-    imagerActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF9D4EDD)); // Morado
-    imagerActiveBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xFF222222));
-    imagerPanel.addAndMakeVisible(imagerActiveBtn);
-    imagerActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "imagerActive", imagerActiveBtn);
-
     eqPanel.addAndMakeVisible(eqVisualizer);
     eqPanel.addAndMakeVisible(eqKnobsPanel);
 
@@ -161,34 +151,68 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     // Conectar los sliders reales al componente visual del imager
     stereoImagerComponent.setSliders(&lowWidthSlider, &midWidthSlider, &highWidthSlider);
 
-    // Componente visual del imager (tarjetas) - añadido ANTES del botón
+    // Componente visual del imager (tarjetas)
     imagerPanel.addAndMakeVisible(stereoImagerComponent);
 
-    // Botón ACTIVE del Stereo Imager (añadido DESPUÉS para que quede por encima)
+    // Botón ACTIVE del Stereo Imager
     imagerActiveBtn.setButtonText("ACTIVE");
     imagerActiveBtn.setClickingTogglesState(true);
     imagerActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
     imagerActiveBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
-    imagerActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF9D4EDD)); // Morado
+    imagerActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF9D4EDD));
     imagerActiveBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xFF222222));
     imagerPanel.addAndMakeVisible(imagerActiveBtn);
     imagerActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "imagerActive", imagerActiveBtn);
 
-    // Tape
+    // ===== TAPE SATURATION =====
+    // Título de la sección Tape
+    juce::Label tapeSectionTitle;
+    tapeSectionTitle.setText("VINTAGE TAPE SATURATOR", juce::NotificationType::dontSendNotification);
+    tapeSectionTitle.setJustificationType(juce::Justification::centredLeft);
+    tapeSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
+    tapeSectionTitle.setColour(juce::Label::textColourId, juce::Colour(0xFFFF6B00));
+    tapePanel.addAndMakeVisible(tapeSectionTitle);
+
+    juce::Label tapeSectionSubtitle;
+    tapeSectionSubtitle.setText("Asymmetric Bias & Harmonic Warmth", juce::NotificationType::dontSendNotification);
+    tapeSectionSubtitle.setJustificationType(juce::Justification::centredLeft);
+    tapeSectionSubtitle.setFont(juce::Font(juce::FontOptions(11.0f)));
+    tapeSectionSubtitle.setColour(juce::Label::textColourId, juce::Colour(0xFF666666));
+    tapePanel.addAndMakeVisible(tapeSectionSubtitle);
+
+    // Botón ACTIVE de la Tape Saturation
+    tapeActiveBtn.setButtonText("ACTIVE");
+    tapeActiveBtn.setClickingTogglesState(true);
+    tapeActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
+    tapeActiveBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
+    tapeActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFFFF6B00));
+    tapeActiveBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xFF222222));
+    tapePanel.addAndMakeVisible(tapeActiveBtn);
+    tapeActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "tapeActive", tapeActiveBtn);
+
+    // Componente visual de Tape Saturation (carretes)
+    tapePanel.addAndMakeVisible(tapeSaturationComponent);
+
+    // Perillas del Tape
     createKnob(tapeDriveSlider, tapeDriveLabel, tapeDriveValue, "tapeDrive", "TAPE DRIVE", " %");
     tapePanel.addAndMakeVisible(tapeDriveSlider);
     tapePanel.addAndMakeVisible(tapeDriveLabel);
     tapePanel.addAndMakeVisible(tapeDriveValue);
 
-    createKnob(warmthSlider, warmthLabel, warmthValue, "warmth", "WARMTH", " %");
+    createKnob(warmthSlider, warmthLabel, warmthValue, "warmth", "WARMTH / BIAS", " %");
     tapePanel.addAndMakeVisible(warmthSlider);
     tapePanel.addAndMakeVisible(warmthLabel);
     tapePanel.addAndMakeVisible(warmthValue);
 
-    createKnob(dryWetSlider, dryWetLabel, dryWetValue, "dryWet", "DRY/WET", " %");
+    createKnob(dryWetSlider, dryWetLabel, dryWetValue, "dryWet", "DRY / WET", " %");
     tapePanel.addAndMakeVisible(dryWetSlider);
     tapePanel.addAndMakeVisible(dryWetLabel);
     tapePanel.addAndMakeVisible(dryWetValue);
+
+    // Cambiar color de las perillas del Tape a naranja
+    tapeDriveSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF6B00));
+    warmthSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF6B00));
+    dryWetSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF6B00));
 
     // Compressor
     createKnob(thresholdSlider, thresholdLabel, thresholdValue, "threshold", "THRESHOLD", " dB");
@@ -263,12 +287,10 @@ void SynthRitualMasteringEditor::resized()
     int contentW = tabbedComp.getWidth();
     int contentH = tabbedComp.getHeight() - 35;
 
+    // ===== EQ =====
     eqSectionTitle.setBounds(20, 15, 360, 25);
     eqSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
     eqActiveBtn.setBounds(contentW - 110, 10, 90, 32);
-    
-    // Posicionar botón ACTIVE del Imager (arriba a la derecha del panel)
-    imagerActiveBtn.setBounds(contentW - 110, 10, 90, 32);
 
     eqVisualizer.setBounds(20, 50, juce::jmax(0, contentW - 40), 200);
 
@@ -301,21 +323,33 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(highGainSlider, highGainLabel, highGainValue, eqStartX + (knobSize + spacing) * 4, eqStartY);
     positionKnob(highFreqSlider, highFreqLabel, highFreqValue, eqStartX + (knobSize + spacing) * 5, eqStartY);
 
+    // ===== IMAGER =====
     int imgStartX = 200;
-    int imgStartY = 270;  // bajado para no solapar con las tarjetas
+    int imgStartY = 270;
     positionKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, imgStartX, imgStartY);
     positionKnob(midWidthSlider, midWidthLabel, midWidthValue, imgStartX + (knobSize + spacing) * 2, imgStartY);
     positionKnob(highWidthSlider, highWidthLabel, highWidthValue, imgStartX + (knobSize + spacing) * 4, imgStartY);
 
-    // Posicionar el Stereo Imager Component (tarjetas) debajo del botón ACTIVE
+    imagerActiveBtn.setBounds(contentW - 110, 10, 90, 32);
     stereoImagerComponent.setBounds(20, 50, juce::jmax(0, contentW - 40), 200);
 
+    // ===== TAPE SATURATION =====
+    // Título y subtítulo
+    tapeSectionTitle.setBounds(20, 15, 360, 25);
+    tapeSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
+    tapeActiveBtn.setBounds(contentW - 110, 10, 90, 32);
+
+    // Carretes de cinta (componente visual)
+    tapeSaturationComponent.setBounds(20, 50, juce::jmax(0, contentW - 40), 180);
+
+    // Perillas del Tape (debajo de los carretes)
     int tapeStartX = 200;
-    int tapeStartY = 100;
+    int tapeStartY = 260;
     positionKnob(tapeDriveSlider, tapeDriveLabel, tapeDriveValue, tapeStartX, tapeStartY);
     positionKnob(warmthSlider, warmthLabel, warmthValue, tapeStartX + (knobSize + spacing) * 2, tapeStartY);
     positionKnob(dryWetSlider, dryWetLabel, dryWetValue, tapeStartX + (knobSize + spacing) * 4, tapeStartY);
 
+    // ===== COMPRESSOR =====
     int compStartX = 100;
     int compStartY = 100;
     positionKnob(thresholdSlider, thresholdLabel, thresholdValue, compStartX, compStartY);
@@ -324,6 +358,7 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(releaseSlider, releaseLabel, releaseValue, compStartX + (knobSize + spacing) * 3, compStartY);
     positionKnob(makeupSlider, makeupLabel, makeupValue, compStartX + (knobSize + spacing) * 4, compStartY);
 
+    // ===== LIMITER =====
     int limStartX = 300;
     int limStartY = 100;
     positionKnob(inputGainSlider, inputGainLabel, inputGainValue, limStartX, limStartY);

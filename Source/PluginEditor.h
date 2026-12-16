@@ -286,6 +286,13 @@ private:
     juce::TextButton imagerActiveBtn;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> imagerActiveAttachment;
 
+    // NUEVO: Botón ACTIVE de la sección Tape Saturation
+    juce::TextButton tapeActiveBtn;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> tapeActiveAttachment;
+
+    // NUEVO: Componente visual de Tape Saturation (carretes)
+    TapeSaturationComponent tapeSaturationComponent;
+
     juce::Label headerLabel;
     juce::TextButton activeButton;
     LevelMeter levelMeter;
