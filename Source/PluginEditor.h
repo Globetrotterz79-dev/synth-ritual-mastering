@@ -71,6 +71,45 @@ public:
     }
 };
 
+// NUEVO: LookAndFeel custom para las pestañas con rayita de color
+class CustomTabLookAndFeel : public juce::LookAndFeel_V4
+{
+public:
+    void drawTabButton(juce::TabbedButtonBar& bar, juce::Button& button,
+                       bool isMouseOver, bool isMouseDown, juce::Graphics& g) override
+    {
+        auto bounds = button.getLocalBounds().toFloat();
+        bool isSelected = bar.isTabSelected(button.getTabIndex());
+        int tabIndex = button.getTabIndex();
+
+        // Fondo del botón
+        g.setColour(isSelected ? juce::Colour(0xFF1a1a1a) : juce::Colour(0xFF0a0a0a));
+        g.fillRect(bounds);
+
+        // Texto
+        g.setColour(isSelected ? juce::Colour(0xFFFFFFFF) : juce::Colour(0xFF888888));
+        g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
+        g.drawText(button.getButtonText(), bounds, juce::Justification::centred);
+
+        // Rayita de color debajo si está seleccionado
+        if (isSelected)
+        {
+            juce::Colour tabColour;
+            switch (tabIndex)
+            {
+                case 0: tabColour = juce::Colour(0xFF00D4FF); break; // EQ - azul
+                case 1: tabColour = juce::Colour(0xFF9D4EDD); break; // Imager - morado
+                case 2: tabColour = juce::Colour(0xFFFF6B00); break; // Tape - naranja
+                case 3: tabColour = juce::Colour(0xFF2EC4B6); break; // Comp - teal
+                case 4: tabColour = juce::Colour(0xFFFF006E); break; // Limiter - rosa
+                default: tabColour = juce::Colour(0xFF888888); break;
+            }
+            g.setColour(tabColour);
+            g.fillRect(bounds.removeFromBottom(3.0f));
+        }
+    }
+};
+
 // Visualizador con curva de respuesta suave + escala de frecuencias + letras A, B, C
 class EQVisualizer : public juce::Component, public juce::Timer
 {
@@ -130,8 +169,7 @@ public:
         auto bell = [](float freq, float center, float gain, float q) -> float {
             if (gain == 0.0f) return 0.0f;
             float ratio = std::log2(freq / center);
-            // A mayor Q, más estrecha es la campana visualmente
-            float qFactor = q * 1.5f; 
+            float qFactor = q * 1.5f;
             return gain * std::exp(-(ratio * ratio) * qFactor);
         };
 
@@ -153,11 +191,11 @@ public:
         auto drawNode = [&](float f, float gain, const juce::String& label) {
             float x = freqToX(f);
             float y = gainToY(gain);
-            
+
             // Línea punteada vertical
             g.setColour(juce::Colour(0xFF444444));
             g.drawDashedLine(juce::Line<float>(x, 14.0f, x, graphArea - 14.0f), dashes, 2, 1.0f);
-            
+
             // Punto cian con borde blanco
             g.setColour(juce::Colour(0xFF00D4FF));
             g.fillEllipse(x - 6.0f, y - 6.0f, 12.0f, 12.0f);
@@ -167,10 +205,9 @@ public:
             // Letra A, B o C moviéndose con el punto
             g.setColour(juce::Colour(0xFF00D4FF));
             g.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
-            // Offset de 12px a la derecha para que no tape el punto
             g.drawText(label, juce::Rectangle<float>(x + 12.0f, y - 12.0f, 20.0f, 24.0f), juce::Justification::centredLeft);
         };
-        
+
         drawNode(lowF, lowG, "A");
         drawNode(midF, midG, "B");
         drawNode(highF, highG, "C");
@@ -196,7 +233,7 @@ public:
         float boundsH = (float)getHeight() - 20.0f;
         float midY = boundsH * 0.5f;
         float ampScale = boundsH * 0.4f;
-        
+
         auto getVal = [&](const juce::String& id, float def) -> float {
             auto* p = parameters.getRawParameterValue(id);
             return p ? p->load() : def;
@@ -218,7 +255,7 @@ public:
         float highF = getVal("highFreq", 7044.0f), highG = getVal("highGain", 0.0f);
 
         auto dist = [](float x1, float y1, float x2, float y2) { return std::sqrt(std::pow(x1-x2,2) + std::pow(y1-y2,2)); };
-        
+
         if (dist(mx, my, freqToX(lowF), gainToY(lowG)) < 15.0f) draggedNode = 0;
         else if (dist(mx, my, freqToX(midF), gainToY(midG)) < 15.0f) draggedNode = 1;
         else if (dist(mx, my, freqToX(highF), gainToY(highG)) < 15.0f) draggedNode = 2;
@@ -227,7 +264,7 @@ public:
     void mouseDrag(const juce::MouseEvent& e) override
     {
         if (draggedNode == -1) return;
-        
+
         float mx = (float)e.x, my = (float)e.y;
         float boundsH = (float)getHeight() - 20.0f;
         float midY = boundsH * 0.5f;
@@ -287,6 +324,9 @@ private:
     SynthRitualMasteringProcessor& processorRef;
     CustomLookAndFeel customLookAndFeel;
 
+    // NUEVO: LookAndFeel custom para las pestañas con rayitas de color
+    CustomTabLookAndFeel customTabLookAndFeel;
+
     juce::TabbedComponent tabbedComp;
     DarkPanel eqPanel, imagerPanel, tapePanel, compPanel, limiterPanel;
 
@@ -294,6 +334,10 @@ private:
     juce::Label eqSectionSubtitle;
     RoundedPanel eqKnobsPanel;
     EQVisualizer eqVisualizer;
+
+    // NUEVO: Título y subtítulo del Stereo Imager
+    juce::Label imagerSectionTitle;
+    juce::Label imagerSectionSubtitle;
 
     // Botones ACTIVE
     juce::TextButton eqActiveBtn;

@@ -30,6 +30,8 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
 
     // PESTAÑAS
     tabbedComp.setColour(juce::TabbedComponent::backgroundColourId, juce::Colour(0xFF0a0a0a));
+    // NUEVO: aplicar LookAndFeel custom para las rayitas de color en las pestañas
+    tabbedComp.setLookAndFeel(&customTabLookAndFeel);
     tabbedComp.addTab("EQ Multiband", juce::Colour(0xFF00D4FF), &eqPanel, false);
     tabbedComp.addTab("Stereo Imager", juce::Colour(0xFF9D4EDD), &imagerPanel, false);
     tabbedComp.addTab("Tape Saturation", juce::Colour(0xFFFF9F1C), &tapePanel, false);
@@ -92,7 +94,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
         slider.addListener(updater.get());
         valueUpdaters.push_back(std::move(updater));
 
-        valueLabel.setText(slider.getTextFromValue(slider.getValue()) + valueSuffix,
+        valueLabel.setText(slider.getTextFromValue(slider->getValue()) + valueSuffix,
                           juce::NotificationType::dontSendNotification);
     };
 
@@ -143,7 +145,21 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     eqKnobsPanel.addAndMakeVisible(highQLabel);
     eqKnobsPanel.addAndMakeVisible(highQValue);
 
-    // Imager
+    // ===== IMAGER: título, subtítulo, perillas, tarjetas, botón ACTIVE =====
+    // NUEVO: Título y subtítulo del Stereo Imager (en morado, igual que EQ/Tape)
+    imagerSectionTitle.setText("MULTIBAND STEREO IMAGER", juce::NotificationType::dontSendNotification);
+    imagerSectionTitle.setJustificationType(juce::Justification::centredLeft);
+    imagerSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
+    imagerSectionTitle.setColour(juce::Label::textColourId, juce::Colour(0xFF9D4EDD));
+    imagerPanel.addAndMakeVisible(imagerSectionTitle);
+
+    imagerSectionSubtitle.setText("Frequency-Dependent Width Control", juce::NotificationType::dontSendNotification);
+    imagerSectionSubtitle.setJustificationType(juce::Justification::centredLeft);
+    imagerSectionSubtitle.setFont(juce::Font(juce::FontOptions(11.0f)));
+    imagerSectionSubtitle.setColour(juce::Label::textColourId, juce::Colour(0xFF666666));
+    imagerPanel.addAndMakeVisible(imagerSectionSubtitle);
+
+    // Imager knobs
     createKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, "lowWidth", "LOW WIDTH", " %");
     imagerPanel.addAndMakeVisible(lowWidthSlider);
     imagerPanel.addAndMakeVisible(lowWidthLabel);
@@ -307,7 +323,6 @@ void SynthRitualMasteringEditor::resized()
 
     eqVisualizer.setBounds(20, 50, juce::jmax(0, contentW - 40), 200);
 
-    // <-- CAMBIO 1: knobsTop 270 -> 256 (recupera el hueco muerto entre visualizador y panel)
     int knobsTop = 256;
     int knobsH = juce::jmax(150, contentH - knobsTop - 10);
     eqKnobsPanel.setBounds(20, knobsTop, juce::jmax(0, contentW - 40), knobsH);
@@ -338,18 +353,14 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(highFreqSlider, highFreqLabel, highFreqValue, eqStartX + (knobSize + spacing) * 5, eqStartY);
 
     // ===== NUEVO: Perillas de Q (segunda fila, más pequeñitas) =====
-    // <-- CAMBIO 2: qKnobSize 60 -> 50
     int qKnobSize = 50;
     int qSpacing = 40;
-    // <-- CAMBIO 3: qValueBoxHeight 22 -> 20
     int qValueBoxHeight = 20;
 
     auto positionSmallKnob = [qKnobSize, qValueBoxHeight](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel, int x, int y)
     {
         slider.setBounds(x, y, qKnobSize, qKnobSize);
-        // <-- CAMBIO: label más pegado (y+qKnobSize+3) y algo más bajo (14)
         nameLabel.setBounds(x, y + qKnobSize + 3, qKnobSize, 14);
-        // <-- CAMBIO: value más pegado (y+qKnobSize+18)
         valueLabel.setBounds(x + 5, y + qKnobSize + 18, qKnobSize - 10, qValueBoxHeight);
     };
 
@@ -362,7 +373,11 @@ void SynthRitualMasteringEditor::resized()
     positionSmallKnob(midQSlider, midQLabel, midQValue, qStartX + (qKnobSize + qSpacing), qStartY);
     positionSmallKnob(highQSlider, highQLabel, highQValue, qStartX + (qKnobSize + qSpacing) * 2, qStartY);
 
-    // ===== IMAGER: perillas centradas debajo de cada tarjeta =====
+    // ===== IMAGER: título, subtítulo, perillas centradas debajo de cada tarjeta =====
+    // NUEVO: Posicionar título y subtítulo del Imager
+    imagerSectionTitle.setBounds(20, 15, 360, 25);
+    imagerSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
+
     int imgCompX = 20;
     int imgCompW = contentW - 40;
     int imgCardSpacing = 20;
