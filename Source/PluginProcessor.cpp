@@ -31,11 +31,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     params.push_back(std::make_unique<juce::AudioParameterFloat>("highWidth", "High Width", 
         juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 130.0f));
     
-    // Tape - valores por defecto tipo referencia (Drive 35%, Warmth 40%, Dry/Wet 100%)
+    // Tape - valores por defecto
     params.push_back(std::make_unique<juce::AudioParameterFloat>("tapeDrive", "Tape Drive", 
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 35.0f));  // <-- NUEVO: 35% por defecto
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 22.0f));  // <-- 22% por defecto
     params.push_back(std::make_unique<juce::AudioParameterFloat>("warmth", "Warmth / Bias", 
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 40.0f));  // <-- NUEVO: 40% por defecto
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 0.0f));   // <-- 0% por defecto (agudo)
     params.push_back(std::make_unique<juce::AudioParameterFloat>("dryWet", "Dry/Wet", 
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f));
     
@@ -207,7 +207,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         }
     }
     
-    // ===== 4. TAPE SATURATION (motor agresivo tipo cinta analógica) =====
+    // ===== 4. TAPE SATURATION (motor agresivo + compensación fuerte) =====
     auto* tapeDriveP = parameters.getRawParameterValue("tapeDrive");
     auto* warmthP = parameters.getRawParameterValue("warmth");
     auto* dryWetP = parameters.getRawParameterValue("dryWet");
@@ -216,18 +216,16 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     float warmth = warmthP ? warmthP->load() / 100.0f : 0.0f;        // 0..1
     float dryWet = dryWetP ? dryWetP->load() / 100.0f : 1.0f;        // 0..1
 
-    // Pre-gain MUY agresivo: de 1x (drive 0%) a 20x (drive 100%)
-    // Esto es lo que hace que la señal "rompa" al entrar en la saturación
-    float preGain = 1.0f + drive * 19.0f;
+    // Pre-gain MUY agresivo: de 1x (drive 0%) a 30x (drive 100%)
+    float preGain = 1.0f + drive * 29.0f;
 
-    // Filtro de calidez: de 20kHz (brillante) a 500Hz (muy oscuro)
+    // Filtro de calidez: de 20kHz (brillante) a 500Hz (oscuro)
     float cutoffHz = 20000.0f * std::pow(0.025f, warmth);
     float alpha = 1.0f - std::exp(-2.0f * 3.14159265f * cutoffHz / sr);
     alpha = juce::jlimit(0.0f, 0.95f, alpha);
 
-    // Compensación de ganancia: baja el output para no subir la cadena
-    // Cuanto más drive, más bajamos el output
-    float outputGain = 1.0f / (1.0f + drive * 3.0f);
+    // Compensación de ganancia MUCHO más fuerte: baja el output para no subir la cadena
+    float outputGain = 1.0f / (1.0f + drive * 5.0f);
 
     if (drive > 0.001f || warmth > 0.001f)
     {
@@ -236,27 +234,25 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
             float L = leftData[i];
             float R = rightData[i];
 
-            // 1. Pre-gain: "calentamos" MUCHO la señal antes de saturar
+            // 1. Pre-gain: señal entra hirviendo
             float hotL = L * preGain;
             float hotR = R * preGain;
 
-            // 2. Saturación agresiva tipo tanh pero más pronunciada
-            // Esto SÍ rompe la señal cuando el pre-gain es alto
+            // 2. Saturación agresiva tipo tanh
             float satL = std::tanh(hotL * 0.5f) * 2.0f;
             float satR = std::tanh(hotR * 0.5f) * 2.0f;
 
-            // 3. Wave shaping adicional para más armónicos
-            // Mezcla de la señal saturada con una versión "cuadrada" suave
+            // 3. Wave shaping para más armónicos
             float squareL = std::tanh(hotL * 2.0f);
             float squareR = std::tanh(hotR * 2.0f);
             satL = satL * 0.7f + squareL * 0.3f * drive;
             satR = satR * 0.7f + squareR * 0.3f * drive;
 
-            // 4. Compensación de ganancia
+            // 4. Compensación de ganancia (más fuerte que antes)
             satL *= outputGain;
             satR *= outputGain;
 
-            // 5. Filtro de calidez (paso-bajo sobre la señal saturada)
+            // 5. Filtro de calidez
             tapeLPFL += alpha * (satL - tapeLPFL);
             tapeLPFR += alpha * (satR - tapeLPFR);
 
