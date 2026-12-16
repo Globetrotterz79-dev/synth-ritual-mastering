@@ -16,22 +16,19 @@ public:
         spec.maximumBlockSize = (juce::uint32)samplesPerBlock;
         spec.numChannels = 2;
 
-        eqChain.prepare(spec);
+        // Preparar cadenas para ambos canales
+        eqChainLeft.prepare(spec);
+        eqChainRight.prepare(spec);
 
-        // Low shelf - Q bajo para graves pronunciados
-        auto& lowFilter = eqChain.get<0>();
-        lowFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
-            sampleRate, 100.0f, 0.5f, juce::Decibels::decibelsToGain(0.0f));
+        // Inicializar filtros para canal izquierdo
+        initFilter(eqChainLeft.get<0>(), sampleRate, 100.0f, 0.5f, 0.0f, FilterType::LowShelf);
+        initFilter(eqChainLeft.get<1>(), sampleRate, 1152.0f, 1.0f, 0.0f, FilterType::Peak);
+        initFilter(eqChainLeft.get<2>(), sampleRate, 7044.0f, 0.5f, 0.0f, FilterType::HighShelf);
 
-        // Peaking (mid)
-        auto& midFilter = eqChain.get<1>();
-        midFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(
-            sampleRate, 1152.0f, 1.0f, juce::Decibels::decibelsToGain(0.0f));
-
-        // High shelf
-        auto& highFilter = eqChain.get<2>();
-        highFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
-            sampleRate, 7044.0f, 0.5f, juce::Decibels::decibelsToGain(0.0f));
+        // Inicializar filtros para canal derecho (idénticos)
+        initFilter(eqChainRight.get<0>(), sampleRate, 100.0f, 0.5f, 0.0f, FilterType::LowShelf);
+        initFilter(eqChainRight.get<1>(), sampleRate, 1152.0f, 1.0f, 0.0f, FilterType::Peak);
+        initFilter(eqChainRight.get<2>(), sampleRate, 7044.0f, 0.5f, 0.0f, FilterType::HighShelf);
     }
 
     void process(juce::AudioBuffer<float>& buffer, float sr,
@@ -39,27 +36,73 @@ public:
                  float midGainDB, float midFreq,
                  float highGainDB, float highFreq)
     {
-        auto& lowFilter = eqChain.get<0>();
-        lowFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(
-            sr, lowFreq, 0.5f, juce::Decibels::decibelsToGain(lowGainDB));
+        // Actualizar coeficientes para ambos canales (idénticos)
+        updateFilter(eqChainLeft.get<0>(), sr, lowFreq, 0.5f, lowGainDB, FilterType::LowShelf);
+        updateFilter(eqChainLeft.get<1>(), sr, midFreq, 1.0f, midGainDB, FilterType::Peak);
+        updateFilter(eqChainLeft.get<2>(), sr, highFreq, 0.5f, highGainDB, FilterType::HighShelf);
 
-        auto& midFilter = eqChain.get<1>();
-        midFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(
-            sr, midFreq, 1.0f, juce::Decibels::decibelsToGain(midGainDB));
+        updateFilter(eqChainRight.get<0>(), sr, lowFreq, 0.5f, lowGainDB, FilterType::LowShelf);
+        updateFilter(eqChainRight.get<1>(), sr, midFreq, 1.0f, midGainDB, FilterType::Peak);
+        updateFilter(eqChainRight.get<2>(), sr, highFreq, 0.5f, highGainDB, FilterType::HighShelf);
 
-        auto& highFilter = eqChain.get<2>();
-        highFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
-            sr, highFreq, 0.5f, juce::Decibels::decibelsToGain(highGainDB));
+        // Procesar canal izquierdo
+        juce::dsp::AudioBlock<float> leftBlock(buffer.getArrayOfWritePointers()[0], 1, buffer.getNumSamples());
+        juce::dsp::ProcessContextReplacing<float> leftContext(leftBlock);
+        eqChainLeft.process(leftContext);
 
-        juce::dsp::AudioBlock<float> block(buffer);
-        juce::dsp::ProcessContextReplacing<float> context(block);
-        eqChain.process(context);
+        // Procesar canal derecho
+        juce::dsp::AudioBlock<float> rightBlock(buffer.getArrayOfWritePointers()[1], 1, buffer.getNumSamples());
+        juce::dsp::ProcessContextReplacing<float> rightContext(rightBlock);
+        eqChainRight.process(rightContext);
     }
 
 private:
+    enum class FilterType { LowShelf, Peak, HighShelf };
+
+    void initFilter(juce::dsp::IIR::Filter<float>& filter, double sr, float freq, float q, float gainDB, FilterType type)
+    {
+        float gain = juce::Decibels::decibelsToGain(gainDB);
+        switch (type)
+        {
+            case FilterType::LowShelf:
+                filter.coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(sr, freq, q, gain);
+                break;
+            case FilterType::Peak:
+                filter.coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(sr, freq, q, gain);
+                break;
+            case FilterType::HighShelf:
+                filter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(sr, freq, q, gain);
+                break;
+        }
+        filter.reset();
+    }
+
+    void updateFilter(juce::dsp::IIR::Filter<float>& filter, float sr, float freq, float q, float gainDB, FilterType type)
+    {
+        float gain = juce::Decibels::decibelsToGain(gainDB);
+        switch (type)
+        {
+            case FilterType::LowShelf:
+                filter.coefficients = juce::dsp::IIR::Coefficients<float>::makeLowShelf(sr, freq, q, gain);
+                break;
+            case FilterType::Peak:
+                filter.coefficients = juce::dsp::IIR::Coefficients<float>::makePeakFilter(sr, freq, q, gain);
+                break;
+            case FilterType::HighShelf:
+                filter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighShelf(sr, freq, q, gain);
+                break;
+        }
+    }
+
     juce::dsp::ProcessorChain<
         juce::dsp::IIR::Filter<float>,
         juce::dsp::IIR::Filter<float>,
         juce::dsp::IIR::Filter<float>
-    > eqChain;
+    > eqChainLeft;
+
+    juce::dsp::ProcessorChain<
+        juce::dsp::IIR::Filter<float>,
+        juce::dsp::IIR::Filter<float>,
+        juce::dsp::IIR::Filter<float>
+    > eqChainRight;
 };
