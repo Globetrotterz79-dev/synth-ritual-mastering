@@ -291,32 +291,6 @@ void SynthRitualMasteringEditor::paint (juce::Graphics& g)
 {
     g.fillAll(juce::Colour(0xFF0a0a0a));
     
-    // Dibujar rayitas de color debajo de la pestaña activa
-    auto& tabBar = tabbedComp.getTabbedButtonBar();
-    int currentTab = tabbedComp.getCurrentTabIndex();
-    
-    juce::Colour tabColours[] = {
-        juce::Colour(0xFF00D4FF),  // EQ - azul
-        juce::Colour(0xFF9D4EDD),  // Imager - morado
-        juce::Colour(0xFFFF6B00),  // Tape - naranja
-        juce::Colour(0xFF2EC4B6),  // Comp - teal
-        juce::Colour(0xFFFF006E)   // Limiter - rosa
-    };
-    
-    int numTabs = tabBar.getNumTabs();
-    for (int i = 0; i < numTabs && i < 5; ++i)
-    {
-        if (auto* button = tabBar.getTabButton(i))
-        {
-            auto bounds = button->getBounds();
-            if (i == currentTab)
-            {
-                g.setColour(tabColours[i]);
-                g.fillRect(bounds.getX(), bounds.getBottom(), bounds.getWidth(), 3);
-            }
-        }
-    }
-    
     auto footerArea = getLocalBounds().removeFromBottom(30);
     g.setColour(juce::Colour(0xFF1a1a1a));
     g.fillRect(footerArea);
