@@ -28,13 +28,13 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     addAndMakeVisible(activeButton);
     activeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "active", activeButton);
 
-    // PESTAÑAS (sin colores para evitar rayitas inconsistentes)
+    // PESTAÑAS (negro puro para que la línea activa sea invisible)
     tabbedComp.setColour(juce::TabbedComponent::backgroundColourId, juce::Colour(0xFF0a0a0a));
-    tabbedComp.addTab("EQ Multiband", juce::Colour(0xFF0a0a0a), &eqPanel, false);
-    tabbedComp.addTab("Stereo Imager", juce::Colour(0xFF0a0a0a), &imagerPanel, false);
-    tabbedComp.addTab("Tape Saturation", juce::Colour(0xFF0a0a0a), &tapePanel, false);
-    tabbedComp.addTab("Bus Compressor", juce::Colour(0xFF0a0a0a), &compPanel, false);
-    tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFF0a0a0a), &limiterPanel, false);
+    tabbedComp.addTab("EQ Multiband", juce::Colour(0xFF000000), &eqPanel, false);
+    tabbedComp.addTab("Stereo Imager", juce::Colour(0xFF000000), &imagerPanel, false);
+    tabbedComp.addTab("Tape Saturation", juce::Colour(0xFF000000), &tapePanel, false);
+    tabbedComp.addTab("Bus Compressor", juce::Colour(0xFF000000), &compPanel, false);
+    tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFF000000), &limiterPanel, false);
     addAndMakeVisible(tabbedComp);
     
     // ===== EQ: título, subtítulo, botón ACTIVE, visualizador, panel de knobs =====
