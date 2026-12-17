@@ -28,16 +28,15 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     addAndMakeVisible(activeButton);
     activeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "active", activeButton);
 
-    // PESTAÑAS
+    // PESTAÑAS (sin colores para evitar rayitas inconsistentes)
     tabbedComp.setColour(juce::TabbedComponent::backgroundColourId, juce::Colour(0xFF0a0a0a));
-    // NUEVO: aplicar LookAndFeel custom para las rayitas de color en las pestañas
-    tabbedComp.addTab("EQ Multiband", juce::Colour(0xFF00D4FF), &eqPanel, false);
-    tabbedComp.addTab("Stereo Imager", juce::Colour(0xFF9D4EDD), &imagerPanel, false);
-    tabbedComp.addTab("Tape Saturation", juce::Colour(0xFFFF9F1C), &tapePanel, false);
-    tabbedComp.addTab("Bus Compressor", juce::Colour(0xFF2EC4B6), &compPanel, false);
-    tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFFFF006E), &limiterPanel, false);
+    tabbedComp.addTab("EQ Multiband", juce::Colour(0xFF0a0a0a), &eqPanel, false);
+    tabbedComp.addTab("Stereo Imager", juce::Colour(0xFF0a0a0a), &imagerPanel, false);
+    tabbedComp.addTab("Tape Saturation", juce::Colour(0xFF0a0a0a), &tapePanel, false);
+    tabbedComp.addTab("Bus Compressor", juce::Colour(0xFF0a0a0a), &compPanel, false);
+    tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFF0a0a0a), &limiterPanel, false);
     addAndMakeVisible(tabbedComp);
-
+    
     // ===== EQ: título, subtítulo, botón ACTIVE, visualizador, panel de knobs =====
     eqSectionTitle.setText("MULTIBAND DYNAMIC PRECISION EQ", juce::NotificationType::dontSendNotification);
     eqSectionTitle.setJustificationType(juce::Justification::centredLeft);
