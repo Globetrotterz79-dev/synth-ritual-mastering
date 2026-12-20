@@ -351,42 +351,39 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
 
     if (isLimiterActive)
     {
-        auto* inputGainP = parameters.getRawParameterValue("inputGain");
         auto* truePeakP = parameters.getRawParameterValue("truePeak");
-
-        float inputGainDB = inputGainP ? inputGainP->load() : 0.0f;
         float ceilingDB = truePeakP ? truePeakP->load() : -0.3f;
 
-        // Medir nivel ANTES del limiter
-        float levelBefore = buffer.getRMSLevel(0, 0, buffer.getNumSamples());
+        // PRUEBA DE FUEGO: Forzamos la ganancia a 0 para ver si el salto desaparece
+        float inputGainDB = 0.0f; 
 
-        // Aplicar Input Gain
-        if (inputGainDB != 0.0f)
-        {
-            float inputGainLinear = juce::Decibels::decibelsToGain(inputGainDB);
+        // 1. Aplicar Input Gain (Con 0.0f esto no hace nada)
+        float inputGainLinear = juce::Decibels::decibelsToGain(inputGainDB);
+        if (inputGainLinear != 1.0f) {
             buffer.applyGain(inputGainLinear);
         }
 
-        // Configurar y procesar el limiter
+        // 2. Medir nivel ANTES
+        float levelBefore = buffer.getRMSLevel(0, 0, buffer.getNumSamples());
+
+        // 3. Procesar limitador
         limiter.setThreshold(ceilingDB);
-        
         juce::dsp::AudioBlock<float> limiterBlock(buffer);
         juce::dsp::ProcessContextReplacing<float> limiterContext(limiterBlock);
         limiter.process(limiterContext);
 
-        // Medir nivel DESPUÉS del limiter
+        // 4. Medir nivel DESPUÉS
         float levelAfter = buffer.getRMSLevel(0, 0, buffer.getNumSamples());
 
-        // Calcular Gain Reduction en dB (negativo)
+        // 5. Calcular Gain Reduction
         float grDB = 0.0f;
         if (levelBefore > 0.0001f)
         {
             float beforeDB = juce::Decibels::gainToDecibels(levelBefore);
             float afterDB = juce::Decibels::gainToDecibels(levelAfter);
-            grDB = afterDB - beforeDB; // Será negativo si hay reducción
+            grDB = afterDB - beforeDB; 
         }
 
-        // Actualizar el medidor con suavizado
         float currentGR = limGainReduction.load();
         float newGR = currentGR * 0.7f + grDB * 0.3f;
         limGainReduction.store(newGR);
@@ -394,6 +391,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     else
     {
         limGainReduction.store(0.0f);
+    }  limGainReduction.store(0.0f);
     }
 
     // ===== 7. SPECTRUM ANALYZER (Al final de la cadena) =====
