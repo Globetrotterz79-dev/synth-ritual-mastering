@@ -50,15 +50,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     params.push_back(std::make_unique<juce::AudioParameterBool>("compActive", "Compressor Active", true));    
     // Bus Compressor
     params.push_back(std::make_unique<juce::AudioParameterFloat>("threshold", "Threshold", 
-        juce::NormalisableRange<float>(-60.0f, 0.0f, 0.1f), -18.0f));
+        juce::NormalisableRange<float>(-60.0f, 0.0f, 0.1f), -20.0f)); // Tu valor: -20 dB
     params.push_back(std::make_unique<juce::AudioParameterFloat>("ratio", "Ratio", 
-        juce::NormalisableRange<float>(1.0f, 20.0f, 0.1f), 2.0f));  // Cambiado de 4.0 a 2.0 (más suave)
+        juce::NormalisableRange<float>(1.0f, 20.0f, 0.1f), 3.0f));    // Tu valor: 3 :1
     params.push_back(std::make_unique<juce::AudioParameterFloat>("attack", "Attack", 
-        juce::NormalisableRange<float>(0.1f, 100.0f, 0.1f), 30.0f));
+        juce::NormalisableRange<float>(0.1f, 100.0f, 0.1f), 15.0f));  // Tu valor: 15 ms
     params.push_back(std::make_unique<juce::AudioParameterFloat>("release", "Release", 
-        juce::NormalisableRange<float>(10.0f, 1000.0f, 1.0f), 250.0f));
+        juce::NormalisableRange<float>(10.0f, 1000.0f, 1.0f), 100.0f)); // Tu valor: 100 ms
     params.push_back(std::make_unique<juce::AudioParameterFloat>("makeup", "Makeup Gain", 
-        juce::NormalisableRange<float>(0.0f, 24.0f, 0.1f), 1.5f));  // Cambiado de 3.0 a 1.5
+        juce::NormalisableRange<float>(0.0f, 24.0f, 0.1f), 0.0f));    // Tu valor: 0 dB
     
     // Limiter
     params.push_back(std::make_unique<juce::AudioParameterFloat>("inputGain", "Input Gain", 
