@@ -7,6 +7,7 @@
 #include "StereoImagerComponent.h"
 #include "TapeSaturationComponent.h"
 #include "BusCompressorComponent.h"
+#include "LimiterComponent.h"   // NUEVO: medidor visual del Limiter
 
 // ============================================================================
 // CLASES AUXILIARES
@@ -356,6 +357,13 @@ private:
     juce::Slider inputGainSlider, truePeakSlider;
     juce::Label inputGainLabel, truePeakLabel;
     juce::Label inputGainValue, truePeakValue;
+
+    // NUEVO: Limiter - título, subtítulo, botón ACTIVE y medidor visual
+    juce::Label limiterSectionTitle;
+    juce::Label limiterSectionSubtitle;
+    juce::TextButton limiterActiveBtn;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> limiterActiveAttachment;
+    LimiterComponent limiterComponent;
 
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> attachments;
     std::vector<std::unique_ptr<SliderValueUpdater>> valueUpdaters;

@@ -7,14 +7,15 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
       levelMeter(p),
       eqVisualizer(p.parameters),
       spectrumAnalyzerComponent(p.spectrumAnalyzer),
-      busCompressorComponent(p)
+      busCompressorComponent(p),
+      limiterComponent(p)
 {
     setLookAndFeel(&customLookAndFeel);
     setSize (1000, 760);
     setResizable (true, true);
 
     // HEADER
-    headerLabel.setText("SYNTH RITUAL • MASTERING SUITE", juce::NotificationType::dontSendNotification);
+    headerLabel.setText("SYNTH RITUAL | MASTERING SUITE", juce::NotificationType::dontSendNotification);
     headerLabel.setJustificationType(juce::Justification::centredLeft);
     headerLabel.setFont(juce::Font(juce::FontOptions(16.0f, juce::Font::bold)));
     headerLabel.setColour(juce::Label::textColourId, juce::Colour(0xFFFFFFFF));
@@ -300,7 +301,33 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     releaseSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
     makeupSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
 
-    // Limiter
+    // ===== NUEVO LIMITER: título, subtítulo, botón ACTIVE y medidor =====
+    limiterSectionTitle.setText("TRUE PEAK LIMITER & LOUDNESS MAXIMIZER", juce::NotificationType::dontSendNotification);
+    limiterSectionTitle.setJustificationType(juce::Justification::centredLeft);
+    limiterSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
+    limiterSectionTitle.setColour(juce::Label::textColourId, juce::Colour(0xFFFF007F)); // Rosa/Magenta
+    limiterPanel.addAndMakeVisible(limiterSectionTitle);
+
+    limiterSectionSubtitle.setText("Transparent Fast-Attack Ceiling Clamp", juce::NotificationType::dontSendNotification);
+    limiterSectionSubtitle.setJustificationType(juce::Justification::centredLeft);
+    limiterSectionSubtitle.setFont(juce::Font(juce::FontOptions(11.0f)));
+    limiterSectionSubtitle.setColour(juce::Label::textColourId, juce::Colour(0xFF666666));
+    limiterPanel.addAndMakeVisible(limiterSectionSubtitle);
+
+    // Botón ACTIVE del Limiter
+    limiterActiveBtn.setButtonText("ACTIVE");
+    limiterActiveBtn.setClickingTogglesState(true);
+    limiterActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
+    limiterActiveBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
+    limiterActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFFFF007F)); // Rosa/Magenta
+    limiterActiveBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xFF222222));
+    limiterPanel.addAndMakeVisible(limiterActiveBtn);
+    limiterActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "limiterActive", limiterActiveBtn);
+
+    // Medidor de Gain Reduction
+    limiterPanel.addAndMakeVisible(limiterComponent);
+
+    // Limiter knobs
     createKnob(inputGainSlider, inputGainLabel, inputGainValue, "inputGain", "INPUT GAIN", " dB");
     limiterPanel.addAndMakeVisible(inputGainSlider);
     limiterPanel.addAndMakeVisible(inputGainLabel);
@@ -310,6 +337,10 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     limiterPanel.addAndMakeVisible(truePeakSlider);
     limiterPanel.addAndMakeVisible(truePeakLabel);
     limiterPanel.addAndMakeVisible(truePeakValue);
+
+    // Cambiar color de las perillas del Limiter a rosa/magenta
+    inputGainSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF007F));
+    truePeakSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF007F));
 
     addAndMakeVisible(spectrumAnalyzerComponent);
 }
@@ -465,9 +496,20 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(releaseSlider, releaseLabel, releaseValue, compStartX + (knobSize + spacing) * 3, compKnobY);
     positionKnob(makeupSlider, makeupLabel, makeupValue, compStartX + (knobSize + spacing) * 4, compKnobY);
 
-    // ===== LIMITER =====
-    int limStartX = 300;
-    int limStartY = 100;
-    positionKnob(inputGainSlider, inputGainLabel, inputGainValue, limStartX, limStartY);
-    positionKnob(truePeakSlider, truePeakLabel, truePeakValue, limStartX + (knobSize + spacing) * 2, limStartY);
+    // ===== NUEVO LIMITER: título, subtítulo, botón ACTIVE, medidor y perillas =====
+    limiterSectionTitle.setBounds(20, 15, 360, 25);
+    limiterSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
+    limiterActiveBtn.setBounds(contentW - 110, 10, 90, 32);
+
+    // Medidor de Gain Reduction (debajo del título, antes de las perillas)
+    limiterComponent.setBounds(20, 50, juce::jmax(0, contentW - 40), 120);
+
+    // Perillas centradas debajo del medidor (solo 2 perillas: Input Gain y True Peak)
+    int limKnobY = 190;
+    int totalLimKnobWidth = (2 * knobSize) + spacing;
+    int limStartX = (contentW - 40 - totalLimKnobWidth) / 2 + 20;
+    if (limStartX < 10) limStartX = 10;
+
+    positionKnob(inputGainSlider, inputGainLabel, inputGainValue, limStartX, limKnobY);
+    positionKnob(truePeakSlider, truePeakLabel, truePeakValue, limStartX + knobSize + spacing, limKnobY);
 }

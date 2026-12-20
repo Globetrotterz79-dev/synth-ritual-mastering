@@ -47,7 +47,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f));
     
     // Bus Compressor - botón ACTIVE
-    params.push_back(std::make_unique<juce::AudioParameterBool>("compActive", "Compressor Active", true));    
+    params.push_back(std::make_unique<juce::AudioParameterBool>("compActive", "Compressor Active", true));
+    
+    // Limiter - botón ACTIVE
+    params.push_back(std::make_unique<juce::AudioParameterBool>("limiterActive", "Limiter Active", true));   
+    
     // Bus Compressor
     params.push_back(std::make_unique<juce::AudioParameterFloat>("threshold", "Threshold", 
         juce::NormalisableRange<float>(-60.0f, 0.0f, 0.1f), -20.0f)); // Tu valor: -20 dB
@@ -342,14 +346,55 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     }
     
     // ===== 6. TRUE PEAK LIMITER =====
-    auto* truePeakP = parameters.getRawParameterValue("truePeak");
-    float ceilingDB = truePeakP ? truePeakP->load() : -0.3f;
-    
-    limiter.setThreshold(ceilingDB);
-    
-    juce::dsp::AudioBlock<float> limiterBlock(buffer);
-    juce::dsp::ProcessContextReplacing<float> limiterContext(limiterBlock);
-    limiter.process(limiterContext);
+    auto* limiterActiveP = parameters.getRawParameterValue("limiterActive");
+    bool isLimiterActive = limiterActiveP ? (*limiterActiveP > 0.5f) : true;
+
+    if (isLimiterActive)
+    {
+        auto* inputGainP = parameters.getRawParameterValue("inputGain");
+        auto* truePeakP = parameters.getRawParameterValue("truePeak");
+
+        float inputGainDB = inputGainP ? inputGainP->load() : 0.0f;
+        float ceilingDB = truePeakP ? truePeakP->load() : -0.3f;
+
+        // Medir nivel ANTES del limiter
+        float levelBefore = buffer.getRMSLevel(0, 0, buffer.getNumSamples());
+
+        // Aplicar Input Gain
+        if (inputGainDB != 0.0f)
+        {
+            float inputGainLinear = juce::Decibels::decibelsToGain(inputGainDB);
+            buffer.applyGain(inputGainLinear);
+        }
+
+        // Configurar y procesar el limiter
+        limiter.setThreshold(ceilingDB);
+        
+        juce::dsp::AudioBlock<float> limiterBlock(buffer);
+        juce::dsp::ProcessContextReplacing<float> limiterContext(limiterBlock);
+        limiter.process(limiterContext);
+
+        // Medir nivel DESPUÉS del limiter
+        float levelAfter = buffer.getRMSLevel(0, 0, buffer.getNumSamples());
+
+        // Calcular Gain Reduction en dB (negativo)
+        float grDB = 0.0f;
+        if (levelBefore > 0.0001f)
+        {
+            float beforeDB = juce::Decibels::gainToDecibels(levelBefore);
+            float afterDB = juce::Decibels::gainToDecibels(levelAfter);
+            grDB = afterDB - beforeDB; // Será negativo si hay reducción
+        }
+
+        // Actualizar el medidor con suavizado
+        float currentGR = limGainReduction.load();
+        float newGR = currentGR * 0.7f + grDB * 0.3f;
+        limGainReduction.store(newGR);
+    }
+    else
+    {
+        limGainReduction.store(0.0f);
+    }
 
     // ===== 7. SPECTRUM ANALYZER (Al final de la cadena) =====
     spectrumAnalyzer.process(buffer);
