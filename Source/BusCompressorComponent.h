@@ -47,26 +47,26 @@ public:
             meterHeight
         );
 
-        // Fondo de la barra
+        // 1. FONDO VACÍO (barra oscura de fondo)
         g.setColour(juce::Colour(0xFF1a1a1a));
         g.fillRoundedRectangle(meterBounds, 4.0f);
 
-        // Escala de -20 a 0 dB
-        float minDB = -20.0f;
-        float maxDB = 0.0f;
-        float currentGR = proc.gainReductionDB.load(); // Leer del procesador
-        currentGR = juce::jlimit(minDB, maxDB, currentGR);
+        // 2. LEER VALOR DE COMPRESIÓN (viene negativo, ej: -6.0 dB)
+        float currentGR = proc.gainReductionDB.load();
+        currentGR = juce::jlimit(-20.0f, 0.0f, currentGR);
+        float grMagnitude = std::abs(currentGR); // Convertimos a positivo: -6 → 6
 
-        // Calcular ancho de la barra (de izquierda a derecha, -20 a 0)
-        float grNormalized = (currentGR - minDB) / (maxDB - minDB); // 0 a 1
-        float barWidth = meterBounds.getWidth() * grNormalized;
+        // 3. CALCULAR ANCHO DE LA BARRA VERDE (0 dB = 0%, 20 dB = 100%)
+        float fillRatio = juce::jlimit(0.0f, 1.0f, grMagnitude / 20.0f);
+        float barWidth = meterBounds.getWidth() * fillRatio;
 
-        // Dibujar barra de gain reduction (color teal)
-        if (barWidth > 0)
+        // 4. DIBUJAR BARRA VERDE DESDE LA DERECHA HACIA LA IZQUIERDA
+        if (barWidth > 1.0f)
         {
-            g.setColour(juce::Colour(0xFF2EC4B6));
+            g.setColour(juce::Colour(0xFF2EC4B6)); // Color Teal/Verde
+            float barX = meterBounds.getRight() - barWidth; // Empieza en la derecha
             g.fillRoundedRectangle(
-                meterBounds.getX(),
+                barX,
                 meterBounds.getY(),
                 barWidth,
                 meterBounds.getHeight(),
@@ -74,17 +74,18 @@ public:
             );
         }
 
-        // Marcas de escala
+        // 5. MARCAS DE ESCALA (0 dB a la derecha, -20 dB a la izquierda)
         g.setColour(juce::Colour(0xFF444444));
         g.setFont(juce::Font(juce::FontOptions(8.0f)));
-        for (int db = -20; db <= 0; db += 4)
+        for (int db = 0; db >= -20; db -= 4)
         {
-            float x = meterBounds.getX() + meterBounds.getWidth() * ((float)(db - minDB) / (maxDB - minDB));
+            // Mapear: 0 dB = derecha, -20 dB = izquierda
+            float x = meterBounds.getRight() - meterBounds.getWidth() * ((float)std::abs(db) / 20.0f);
             g.drawLine(x, meterBounds.getBottom() + 2.0f, x, meterBounds.getBottom() + 6.0f, 1.0f);
             g.drawText(juce::String(db), juce::Rectangle<float>(x - 10.0f, meterBounds.getBottom() + 6.0f, 20.0f, 12.0f), juce::Justification::centred);
         }
 
-        // Display digital
+        // 6. DISPLAY DIGITAL
         auto displayArea = bounds.removeFromBottom(30.0f);
         g.setColour(juce::Colour(0xFF000000));
         g.fillRoundedRectangle(displayArea.reduced(40.0f, 5.0f), 6.0f);

@@ -273,7 +273,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         }
     }
     
-    // ===== 5. BUS COMPRESSOR =====
+    // ===== 5. BUS COMPRESSOR (MODO REAL - SIN AUTO-MAKEUP) =====
     auto* compActiveP = parameters.getRawParameterValue("compActive");
     bool isCompActive = compActiveP ? (*compActiveP > 0.5f) : true;
 
@@ -289,7 +289,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         float ratio = ratioP ? ratioP->load() : 2.0f;
         float attackMs = attackP ? attackP->load() : 30.0f;
         float releaseMs = releaseP ? releaseP->load() : 250.0f;
-        float makeupDB = makeupP ? makeupP->load() : 1.5f;
+        float makeupDB = makeupP ? makeupP->load() : 0.0f;
 
         float attackCoeff = 1.0f - std::exp(-1.0f / (sr * attackMs * 0.001f));
         float releaseCoeff = 1.0f - std::exp(-1.0f / (sr * releaseMs * 0.001f));
@@ -302,7 +302,6 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         {
             float L = leftData[i];
             float R = rightData[i];
-
             float level = std::max(std::abs(L), std::abs(R));
 
             if (level > compEnvelope)
@@ -326,12 +325,12 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
             rightData[i] = R * gr;
         }
 
-        // AUTO-MAKEUP: compensa la reducción promedio + tu makeup manual
-        float avgReduction = grSamples > 0 ? (totalGR / grSamples) : 0.0f;
-        float makeupLinear = juce::Decibels::decibelsToGain(makeupDB + avgReduction);
+        // SOLO MAKEUP MANUAL (Para que notes el efecto real)
+        float makeupLinear = juce::Decibels::decibelsToGain(makeupDB);
         buffer.applyGain(makeupLinear);
 
-        // Medidor de Gain Reduction (valor negativo, estándar)
+        // Actualizar medidor
+        float avgReduction = grSamples > 0 ? (totalGR / grSamples) : 0.0f;
         float avgGRneg = -avgReduction;
         float currentGR = gainReductionDB.load();
         float newGR = currentGR * 0.7f + avgGRneg * 0.3f;
