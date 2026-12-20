@@ -6,6 +6,7 @@
 #include "SpectrumAnalyzerComponent.h"
 #include "StereoImagerComponent.h"
 #include "TapeSaturationComponent.h"
+#include "BusCompressorComponent.h"
 
 // ============================================================================
 // CLASES AUXILIARES
@@ -343,6 +344,13 @@ private:
     juce::Slider thresholdSlider, ratioSlider, attackSlider, releaseSlider, makeupSlider;
     juce::Label thresholdLabel, ratioLabel, attackLabel, releaseLabel, makeupLabel;
     juce::Label thresholdValue, ratioValue, attackValue, releaseValue, makeupValue;
+
+    // Bus Compressor - título, subtítulo y medidor visual
+    juce::Label compSectionTitle;
+    juce::Label compSectionSubtitle;
+    BusCompressorComponent busCompressorComponent;
+    juce::TextButton compActiveBtn;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> compActiveAttachment;
 
     // Limiter
     juce::Slider inputGainSlider, truePeakSlider;

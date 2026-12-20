@@ -46,17 +46,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     params.push_back(std::make_unique<juce::AudioParameterFloat>("dryWet", "Dry/Wet", 
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f));
     
-    // Compressor
+    // Bus Compressor
     params.push_back(std::make_unique<juce::AudioParameterFloat>("threshold", "Threshold", 
-        juce::NormalisableRange<float>(-60.0f, 0.0f, 0.1f), -1.0f));
+        juce::NormalisableRange<float>(-60.0f, 0.0f, 0.1f), -18.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("ratio", "Ratio", 
-        juce::NormalisableRange<float>(1.0f, 20.0f, 0.01f), 1.5f));
+        juce::NormalisableRange<float>(1.0f, 20.0f, 0.1f), 2.0f));  // Cambiado de 4.0 a 2.0 (más suave)
     params.push_back(std::make_unique<juce::AudioParameterFloat>("attack", "Attack", 
         juce::NormalisableRange<float>(0.1f, 100.0f, 0.1f), 30.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("release", "Release", 
         juce::NormalisableRange<float>(10.0f, 1000.0f, 1.0f), 250.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("makeup", "Makeup Gain", 
-        juce::NormalisableRange<float>(0.0f, 24.0f, 0.1f), 0.0f));
+        juce::NormalisableRange<float>(0.0f, 24.0f, 0.1f), 1.5f));  // Cambiado de 3.0 a 1.5
     
     // Limiter
     params.push_back(std::make_unique<juce::AudioParameterFloat>("inputGain", "Input Gain", 
@@ -277,44 +277,67 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     auto* attackP = parameters.getRawParameterValue("attack");
     auto* releaseP = parameters.getRawParameterValue("release");
     auto* makeupP = parameters.getRawParameterValue("makeup");
-    
-    float thresholdDB = thresholdP ? thresholdP->load() : -1.0f;
-    float ratio = ratioP ? ratioP->load() : 1.5f;
+
+    // Valores por defecto para "glue" suave (compresión ligera + 1-2 dB de makeup)
+    float thresholdDB = thresholdP ? thresholdP->load() : -18.0f;  // Cambiado de -1.0 a -18.0
+    float ratio = ratioP ? ratioP->load() : 2.0f;                  // Cambiado de 1.5 a 2.0
     float attackMs = attackP ? attackP->load() : 30.0f;
     float releaseMs = releaseP ? releaseP->load() : 250.0f;
-    float makeupDB = makeupP ? makeupP->load() : 0.0f;
-    
+    float makeupDB = makeupP ? makeupP->load() : 1.5f;             // Cambiado de 0.0 a 1.5
+
     float attackCoeff = 1.0f - std::exp(-1.0f / (sr * attackMs * 0.001f));
     float releaseCoeff = 1.0f - std::exp(-1.0f / (sr * releaseMs * 0.001f));
     float thresholdLinear = juce::Decibels::decibelsToGain(thresholdDB);
     float makeupLinear = juce::Decibels::decibelsToGain(makeupDB);
-    
+
+    // Variable para trackear el Gain Reduction promedio
+    float totalGR = 0.0f;
+    int grSamples = 0;
+
     for (int i = 0; i < numSamples; ++i)
     {
         float L = leftData[i];
         float R = rightData[i];
-        
+    
         float level = std::max(std::abs(L), std::abs(R));
-        
+    
         if (level > compEnvelope)
             compEnvelope += attackCoeff * (level - compEnvelope);
         else
             compEnvelope += releaseCoeff * (level - compEnvelope);
-        
+    
         float gr = 1.0f;
+        float grDB = 0.0f;
+    
         if (compEnvelope > thresholdLinear)
         {
             float overDB = juce::Decibels::gainToDecibels(compEnvelope) - thresholdDB;
-            float grDB = overDB * (1.0f - 1.0f / ratio);
+            grDB = overDB * (1.0f - 1.0f / ratio);
             gr = juce::Decibels::decibelsToGain(-grDB);
         }
-        
+    
         leftData[i] = L * gr * makeupLinear;
         rightData[i] = R * gr * makeupLinear;
-    }
     
-    compGainReduction.store(juce::Decibels::gainToDecibels(compEnvelope > 0.0001f ? 
-        (1.0f / juce::jmax(0.001f, compEnvelope)) : 0.0f));
+        // Acumular GR para promedio
+        if (grDB > 0.0f)
+        {
+            totalGR += grDB;
+            grSamples++;
+        }
+    }
+
+    // Calcular GR promedio en dB (negativo, como es estándar)
+    float avgGR = 0.0f;
+    if (grSamples > 0)
+    {
+        avgGR = -(totalGR / grSamples);  // Negativo porque el GR se muestra como reducción
+    }
+
+    // Actualizar el medidor con suavizado
+    float currentGR = gainReductionDB.load();
+    float newGR = currentGR * 0.7f + avgGR * 0.3f;  // Suavizado exponencial
+    gainReductionDB.store(newGR);
     
     // ===== 6. TRUE PEAK LIMITER =====
     auto* truePeakP = parameters.getRawParameterValue("truePeak");

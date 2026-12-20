@@ -40,6 +40,7 @@ public:
     std::atomic<float> outputLevelRight{0.0f};
     std::atomic<float> compGainReduction{0.0f};
     std::atomic<float> limGainReduction{0.0f};
+    std::atomic<float> gainReductionDB{0.0f};
 
 private:
     // NUEVO: Módulo de EQ (antes era eqChain directamente)

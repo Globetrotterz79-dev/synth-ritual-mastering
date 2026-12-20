@@ -6,7 +6,8 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
       tabbedComp(juce::TabbedButtonBar::TabsAtTop),
       levelMeter(p),
       eqVisualizer(p.parameters),
-      spectrumAnalyzerComponent(p.spectrumAnalyzer)
+      spectrumAnalyzerComponent(p.spectrumAnalyzer),
+      busCompressorComponent(p)
 {
     setLookAndFeel(&customLookAndFeel);
     setSize (1000, 760);
@@ -144,7 +145,6 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     eqKnobsPanel.addAndMakeVisible(highQValue);
 
     // ===== IMAGER: título, subtítulo, perillas, tarjetas, botón ACTIVE =====
-    // NUEVO: Título y subtítulo del Stereo Imager (en morado, igual que EQ/Tape)
     imagerSectionTitle.setText("MULTIBAND STEREO IMAGER", juce::NotificationType::dontSendNotification);
     imagerSectionTitle.setJustificationType(juce::Justification::centredLeft);
     imagerSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
@@ -241,7 +241,33 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     warmthSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF6B00));
     dryWetSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF6B00));
 
-    // Compressor
+    // ===== BUS COMPRESSOR: título, subtítulo, botón ACTIVE, medidor y perillas =====
+    compSectionTitle.setText("SOLID BUS VCA COMPRESSOR", juce::NotificationType::dontSendNotification);
+    compSectionTitle.setJustificationType(juce::Justification::centredLeft);
+    compSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
+    compSectionTitle.setColour(juce::Label::textColourId, juce::Colour(0xFF2EC4B6));
+    compPanel.addAndMakeVisible(compSectionTitle);
+
+    compSectionSubtitle.setText("Glue Dynamics & Punch Control", juce::NotificationType::dontSendNotification);
+    compSectionSubtitle.setJustificationType(juce::Justification::centredLeft);
+    compSectionSubtitle.setFont(juce::Font(juce::FontOptions(11.0f)));
+    compSectionSubtitle.setColour(juce::Label::textColourId, juce::Colour(0xFF666666));
+    compPanel.addAndMakeVisible(compSectionSubtitle);
+
+    // Botón ACTIVE del Bus Compressor
+    compActiveBtn.setButtonText("ACTIVE");
+    compActiveBtn.setClickingTogglesState(true);
+    compActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
+    compActiveBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
+    compActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFF2EC4B6));
+    compActiveBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xFF222222));
+    compPanel.addAndMakeVisible(compActiveBtn);
+    compActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "compActive", compActiveBtn);
+
+    // Medidor de Gain Reduction
+    compPanel.addAndMakeVisible(busCompressorComponent);
+
+    // Perillas del Compressor
     createKnob(thresholdSlider, thresholdLabel, thresholdValue, "threshold", "THRESHOLD", " dB");
     compPanel.addAndMakeVisible(thresholdSlider);
     compPanel.addAndMakeVisible(thresholdLabel);
@@ -266,6 +292,13 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     compPanel.addAndMakeVisible(makeupSlider);
     compPanel.addAndMakeVisible(makeupLabel);
     compPanel.addAndMakeVisible(makeupValue);
+
+    // Cambiar color de las perillas del Compressor a teal
+    thresholdSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
+    ratioSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
+    attackSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
+    releaseSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
+    makeupSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
 
     // Limiter
     createKnob(inputGainSlider, inputGainLabel, inputGainValue, "inputGain", "INPUT GAIN", " dB");
@@ -298,6 +331,7 @@ void SynthRitualMasteringEditor::paint (juce::Graphics& g)
     g.drawText("● DSP Engine 64-bit / Ready", footerArea.removeFromLeft(200), juce::Justification::centredLeft);
     g.drawText("SYNTH RITUAL • VST3 / AU Mastering Chain", footerArea, juce::Justification::centredRight);
 }
+
 void SynthRitualMasteringEditor::resized()
 {
     auto bounds = getLocalBounds();
@@ -372,7 +406,6 @@ void SynthRitualMasteringEditor::resized()
     positionSmallKnob(highQSlider, highQLabel, highQValue, qStartX + (qKnobSize + qSpacing) * 2, qStartY);
 
     // ===== IMAGER: título, subtítulo, perillas centradas debajo de cada tarjeta =====
-    // NUEVO: Posicionar título y subtítulo del Imager
     imagerSectionTitle.setBounds(20, 15, 360, 25);
     imagerSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
 
@@ -412,14 +445,25 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(warmthSlider, warmthLabel, warmthValue, fluxCenter - knobSize / 2, tapeKnobY);
     positionKnob(dryWetSlider, dryWetLabel, dryWetValue, rightReelCenter - knobSize / 2, tapeKnobY);
 
-    // ===== COMPRESSOR =====
-    int compStartX = 100;
-    int compStartY = 100;
-    positionKnob(thresholdSlider, thresholdLabel, thresholdValue, compStartX, compStartY);
-    positionKnob(ratioSlider, ratioLabel, ratioValue, compStartX + (knobSize + spacing), compStartY);
-    positionKnob(attackSlider, attackLabel, attackValue, compStartX + (knobSize + spacing) * 2, compStartY);
-    positionKnob(releaseSlider, releaseLabel, releaseValue, compStartX + (knobSize + spacing) * 3, compStartY);
-    positionKnob(makeupSlider, makeupLabel, makeupValue, compStartX + (knobSize + spacing) * 4, compStartY);
+    // ===== COMPRESSOR: título, subtítulo, botón ACTIVE, medidor y perillas =====
+    compSectionTitle.setBounds(20, 15, 360, 25);
+    compSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
+    compActiveBtn.setBounds(contentW - 110, 10, 90, 32);
+
+    // Medidor de Gain Reduction (debajo del título, antes de las perillas)
+    busCompressorComponent.setBounds(20, 50, juce::jmax(0, contentW - 40), 120);
+
+    // Perillas centradas debajo del medidor
+    int compKnobY = 190;
+    int totalCompKnobWidth = (5 * knobSize) + (4 * spacing);
+    int compStartX = (contentW - 40 - totalCompKnobWidth) / 2 + 20;
+    if (compStartX < 10) compStartX = 10;
+
+    positionKnob(thresholdSlider, thresholdLabel, thresholdValue, compStartX, compKnobY);
+    positionKnob(ratioSlider, ratioLabel, ratioValue, compStartX + (knobSize + spacing), compKnobY);
+    positionKnob(attackSlider, attackLabel, attackValue, compStartX + (knobSize + spacing) * 2, compKnobY);
+    positionKnob(releaseSlider, releaseLabel, releaseValue, compStartX + (knobSize + spacing) * 3, compKnobY);
+    positionKnob(makeupSlider, makeupLabel, makeupValue, compStartX + (knobSize + spacing) * 4, compKnobY);
 
     // ===== LIMITER =====
     int limStartX = 300;
