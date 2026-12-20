@@ -347,14 +347,17 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
 
     if (isLimiterActive)
     {
-        // Leemos el Input Gain REAL de la perilla (ya no está forzado a 0)
+        // Leemos el Input Gain REAL de la perilla
         auto* inputGainP = parameters.getRawParameterValue("inputGain");
         float limiterInputGainDB = inputGainP ? inputGainP->load() : 0.0f;
+        
+        // CALIBRACIÓN OCULTA: compensa +2.5 dB de ganancia estructural del plugin
+        limiterInputGainDB -= 2.5f;
         
         auto* truePeakP = parameters.getRawParameterValue("truePeak");
         float ceilingDB = truePeakP ? truePeakP->load() : -0.3f;
 
-        // 1. Aplicar Input Gain (Solo si el Limiter está activo)
+        // 1. Aplicar Input Gain (con el offset oculto aplicado)
         if (limiterInputGainDB != 0.0f) {
             buffer.applyGain(juce::Decibels::decibelsToGain(limiterInputGainDB));
         }
