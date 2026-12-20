@@ -46,6 +46,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     params.push_back(std::make_unique<juce::AudioParameterFloat>("dryWet", "Dry/Wet", 
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f));
     
+    // Bus Compressor - botón ACTIVE
+    params.push_back(std::make_unique<juce::AudioParameterBool>("compActive", "Compressor Active", true));    
     // Bus Compressor
     params.push_back(std::make_unique<juce::AudioParameterFloat>("threshold", "Threshold", 
         juce::NormalisableRange<float>(-60.0f, 0.0f, 0.1f), -18.0f));
