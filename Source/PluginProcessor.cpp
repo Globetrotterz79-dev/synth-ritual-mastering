@@ -30,6 +30,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         juce::NormalisableRange<float>(0.1f, 10.0f, 0.01f), 1.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("highQ", "High Q", 
         juce::NormalisableRange<float>(0.1f, 10.0f, 0.01f), 0.7f));
+        
     // Imager
     params.push_back(std::make_unique<juce::AudioParameterFloat>("lowWidth", "Low Width", 
         juce::NormalisableRange<float>(0.0f, 200.0f, 0.1f), 0.0f));
@@ -40,9 +41,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     
     // Tape - valores por defecto
     params.push_back(std::make_unique<juce::AudioParameterFloat>("tapeDrive", "Tape Drive", 
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 22.0f));  // <-- 22% por defecto
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 22.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("warmth", "Warmth / Bias", 
-        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 0.0f));   // <-- 0% por defecto (agudo)
+        juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 0.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("dryWet", "Dry/Wet", 
         juce::NormalisableRange<float>(0.0f, 100.0f, 0.1f), 100.0f));
     
@@ -54,15 +55,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     
     // Bus Compressor
     params.push_back(std::make_unique<juce::AudioParameterFloat>("threshold", "Threshold", 
-        juce::NormalisableRange<float>(-60.0f, 0.0f, 0.1f), -20.0f)); // Tu valor: -20 dB
+        juce::NormalisableRange<float>(-60.0f, 0.0f, 0.1f), -20.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("ratio", "Ratio", 
-        juce::NormalisableRange<float>(1.0f, 20.0f, 0.1f), 3.0f));    // Tu valor: 3 :1
+        juce::NormalisableRange<float>(1.0f, 20.0f, 0.1f), 3.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("attack", "Attack", 
-        juce::NormalisableRange<float>(0.1f, 100.0f, 0.1f), 15.0f));  // Tu valor: 15 ms
+        juce::NormalisableRange<float>(0.1f, 100.0f, 0.1f), 15.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("release", "Release", 
-        juce::NormalisableRange<float>(10.0f, 1000.0f, 1.0f), 100.0f)); // Tu valor: 100 ms
+        juce::NormalisableRange<float>(10.0f, 1000.0f, 1.0f), 100.0f));
     params.push_back(std::make_unique<juce::AudioParameterFloat>("makeup", "Makeup Gain", 
-        juce::NormalisableRange<float>(0.0f, 24.0f, 0.1f), 0.0f));    // Tu valor: 0 dB
+        juce::NormalisableRange<float>(0.0f, 24.0f, 0.1f), 0.0f));
     
     // Limiter
     params.push_back(std::make_unique<juce::AudioParameterFloat>("inputGain", "Input Gain", 
@@ -109,6 +110,7 @@ void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samples
 
     // ===== Spectrum Analyzer: conectar Sample Rate real =====
     spectrumAnalyzer.prepare(sampleRate, samplesPerBlock);
+    
     // ===== Limiter =====
     juce::dsp::ProcessSpec spec;
     spec.sampleRate = sampleRate;
@@ -130,7 +132,7 @@ void SynthRitualMasteringProcessor::prepareToPlay(double sampleRate, int samples
     // Envelope del compresor
     compEnvelope = 0.0f;
 
-    // Reset del estado del filtro de calidez (Tape) <-- NUEVO
+    // Reset del estado del filtro de calidez (Tape)
     tapeLPFL = 0.0f;
     tapeLPFR = 0.0f;
 }
@@ -164,7 +166,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     float* leftData = buffer.getWritePointer(0);
     float* rightData = buffer.getWritePointer(1);
     
-    // ===== 1. INPUT GAIN =====
+    // ===== 1. INPUT GAIN GLOBAL =====
     auto* inputGainP = parameters.getRawParameterValue("inputGain");
     float inputGainDB = inputGainP ? inputGainP->load() : 0.0f;
     float inputGainLinear = juce::Decibels::decibelsToGain(inputGainDB);
@@ -195,9 +197,9 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         float highFreq = highFreqP ? highFreqP->load() : 7044.0f;
         float highQ = highQP ? highQP->load() : 0.7f;
         
-        // Delegamos el procesamiento al módulo (ahora con Q)
         eqModule.process(buffer, sr, lowGainDB, lowFreq, lowQ, midGainDB, midFreq, midQ, highGainDB, highFreq, highQ);
     }
+    
     // ===== 3. STEREO IMAGER (con bypass independiente) =====
     bool isImagerActive = *parameters.getRawParameterValue("imagerActive") > 0.5f;
     
@@ -277,7 +279,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         }
     }
     
-    // ===== 5. BUS COMPRESSOR (MODO REAL - SIN AUTO-MAKEUP) =====
+    // ===== 5. BUS COMPRESSOR =====
     auto* compActiveP = parameters.getRawParameterValue("compActive");
     bool isCompActive = compActiveP ? (*compActiveP > 0.5f) : true;
 
@@ -289,10 +291,10 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         auto* releaseP = parameters.getRawParameterValue("release");
         auto* makeupP = parameters.getRawParameterValue("makeup");
 
-        float thresholdDB = thresholdP ? thresholdP->load() : -18.0f;
-        float ratio = ratioP ? ratioP->load() : 2.0f;
-        float attackMs = attackP ? attackP->load() : 30.0f;
-        float releaseMs = releaseP ? releaseP->load() : 250.0f;
+        float thresholdDB = thresholdP ? thresholdP->load() : -20.0f;
+        float ratio = ratioP ? ratioP->load() : 3.0f;
+        float attackMs = attackP ? attackP->load() : 15.0f;
+        float releaseMs = releaseP ? releaseP->load() : 100.0f;
         float makeupDB = makeupP ? makeupP->load() : 0.0f;
 
         float attackCoeff = 1.0f - std::exp(-1.0f / (sr * attackMs * 0.001f));
@@ -329,11 +331,9 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
             rightData[i] = R * gr;
         }
 
-        // SOLO MAKEUP MANUAL (Para que notes el efecto real)
         float makeupLinear = juce::Decibels::decibelsToGain(makeupDB);
         buffer.applyGain(makeupLinear);
 
-        // Actualizar medidor
         float avgReduction = grSamples > 0 ? (totalGR / grSamples) : 0.0f;
         float avgGRneg = -avgReduction;
         float currentGR = gainReductionDB.load();
@@ -355,12 +355,12 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         float ceilingDB = truePeakP ? truePeakP->load() : -0.3f;
 
         // PRUEBA DE FUEGO: Forzamos la ganancia a 0 para ver si el salto desaparece
-        float inputGainDB = 0.0f; 
+        float limiterInputGainDB = 0.0f; 
 
         // 1. Aplicar Input Gain (Con 0.0f esto no hace nada)
-        float inputGainLinear = juce::Decibels::decibelsToGain(inputGainDB);
-        if (inputGainLinear != 1.0f) {
-            buffer.applyGain(inputGainLinear);
+        float limiterInputGainLinear = juce::Decibels::decibelsToGain(limiterInputGainDB);
+        if (limiterInputGainLinear != 1.0f) {
+            buffer.applyGain(limiterInputGainLinear);
         }
 
         // 2. Medir nivel ANTES
@@ -391,7 +391,6 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     else
     {
         limGainReduction.store(0.0f);
-    }  limGainReduction.store(0.0f);
     }
 
     // ===== 7. SPECTRUM ANALYZER (Al final de la cadena) =====
