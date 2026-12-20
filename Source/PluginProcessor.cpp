@@ -166,11 +166,7 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
     float* leftData = buffer.getWritePointer(0);
     float* rightData = buffer.getWritePointer(1);
     
-    // ===== 1. INPUT GAIN GLOBAL =====
-    auto* inputGainP = parameters.getRawParameterValue("inputGain");
-    float inputGainDB = inputGainP ? inputGainP->load() : 0.0f;
-    float inputGainLinear = juce::Decibels::decibelsToGain(inputGainDB);
-    buffer.applyGain(inputGainLinear);
+    // ===== 1. (ELIMINADO: El Input Gain ahora vive dentro del Limiter) =====
     
     // ===== 2. EQ MULTIBAND (con bypass independiente y control de Q) =====
     bool isEqActive = *parameters.getRawParameterValue("eqActive") > 0.5f;
@@ -345,22 +341,22 @@ void SynthRitualMasteringProcessor::processBlock(juce::AudioBuffer<float>& buffe
         gainReductionDB.store(0.0f);
     }
     
-    // ===== 6. TRUE PEAK LIMITER =====
+    // ===== 6. TRUE PEAK LIMITER (¡AQUÍ VIVE AHORA EL INPUT GAIN!) =====
     auto* limiterActiveP = parameters.getRawParameterValue("limiterActive");
     bool isLimiterActive = limiterActiveP ? (*limiterActiveP > 0.5f) : true;
 
     if (isLimiterActive)
     {
+        // Leemos el Input Gain REAL de la perilla (ya no está forzado a 0)
+        auto* inputGainP = parameters.getRawParameterValue("inputGain");
+        float limiterInputGainDB = inputGainP ? inputGainP->load() : 0.0f;
+        
         auto* truePeakP = parameters.getRawParameterValue("truePeak");
         float ceilingDB = truePeakP ? truePeakP->load() : -0.3f;
 
-        // PRUEBA DE FUEGO: Forzamos la ganancia a 0 para ver si el salto desaparece
-        float limiterInputGainDB = 0.0f; 
-
-        // 1. Aplicar Input Gain (Con 0.0f esto no hace nada)
-        float limiterInputGainLinear = juce::Decibels::decibelsToGain(limiterInputGainDB);
-        if (limiterInputGainLinear != 1.0f) {
-            buffer.applyGain(limiterInputGainLinear);
+        // 1. Aplicar Input Gain (Solo si el Limiter está activo)
+        if (limiterInputGainDB != 0.0f) {
+            buffer.applyGain(juce::Decibels::decibelsToGain(limiterInputGainDB));
         }
 
         // 2. Medir nivel ANTES
