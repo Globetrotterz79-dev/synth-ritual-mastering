@@ -326,10 +326,16 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
 
 SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
 {
-    // 1. Quitar el LookAndFeel lo primero de todo
+    // 1. VACIAR EL TABBEDCOMP ANTES de que C++ destruya los paneles.
+    //    (Este era el crash real: el tabbedComp accedía a los paneles
+    //     que ya se habían destruido en orden inverso.)
+    while (tabbedComp.getNumTabs() > 0)
+        tabbedComp.removeTab (0);
+
+    // 2. Quitar el LookAndFeel lo primero de todo
     setLookAndFeel(nullptr);
 
-    // 2. Desconectar los listeners de los sliders
+    // 3. Desconectar los listeners de los sliders
     auto removeUpdater = [](juce::Slider& slider, std::unique_ptr<SliderValueUpdater>& updater) {
         if (updater) {
             slider.removeListener(updater.get());
@@ -368,12 +374,9 @@ SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
     removeUpdater(inputGainSlider, valueUpdaters[20]);
     removeUpdater(truePeakSlider, valueUpdaters[21]);
 
-    // 3. Limpiar los vectores de attachments y updaters
+    // 4. Limpiar los vectores de attachments y updaters
     valueUpdaters.clear();
     attachments.clear();
-    
-    // NOTA: NO usamos removeAllChildren(). 
-    // C++ destruirá los componentes miembros automáticamente en el orden correcto.
 }
 
 void SynthRitualMasteringEditor::paint (juce::Graphics& g)
