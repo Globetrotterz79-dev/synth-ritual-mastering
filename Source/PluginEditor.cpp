@@ -30,7 +30,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     addAndMakeVisible(activeButton);
     activeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "active", activeButton);
 
-    // PESTAÑAS (negro puro para que la línea activa sea invisible)
+    // PESTAÑAS
     tabbedComp.setColour(juce::TabbedComponent::backgroundColourId, juce::Colour(0xFF0a0a0a));
     tabbedComp.addTab("EQ Multiband", juce::Colour(0xFF000000), &eqPanel, false);
     tabbedComp.addTab("Stereo Imager", juce::Colour(0xFF000000), &imagerPanel, false);
@@ -39,7 +39,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     tabbedComp.addTab("Maximizer / Limiter", juce::Colour(0xFF000000), &limiterPanel, false);
     addAndMakeVisible(tabbedComp);
     
-    // ===== EQ: título, subtítulo, botón ACTIVE, visualizador, panel de knobs =====
+    // ===== EQ =====
     eqSectionTitle.setText("MULTIBAND DYNAMIC PRECISION EQ", juce::NotificationType::dontSendNotification);
     eqSectionTitle.setJustificationType(juce::Justification::centredLeft);
     eqSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
@@ -52,7 +52,6 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     eqSectionSubtitle.setColour(juce::Label::textColourId, juce::Colour(0xFF666666));
     eqPanel.addAndMakeVisible(eqSectionSubtitle);
 
-    // Botón ACTIVE de la EQ
     eqActiveBtn.setButtonText("ACTIVE");
     eqActiveBtn.setClickingTogglesState(true);
     eqActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
@@ -65,7 +64,6 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     eqPanel.addAndMakeVisible(eqVisualizer);
     eqPanel.addAndMakeVisible(eqKnobsPanel);
 
-    // Función auxiliar para crear knobs
     auto createKnob = [this](juce::Slider& slider, juce::Label& nameLabel, juce::Label& valueLabel,
                              const juce::String& paramName, const juce::String& labelText,
                              const juce::String& valueSuffix)
@@ -129,7 +127,6 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     eqKnobsPanel.addAndMakeVisible(highFreqLabel);
     eqKnobsPanel.addAndMakeVisible(highFreqValue);
 
-    // ===== NUEVO: Perillas de Q (Ancho de banda) =====
     createKnob(lowQSlider, lowQLabel, lowQValue, "lowQ", "LOW Q", "");
     eqKnobsPanel.addAndMakeVisible(lowQSlider);
     eqKnobsPanel.addAndMakeVisible(lowQLabel);
@@ -145,7 +142,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     eqKnobsPanel.addAndMakeVisible(highQLabel);
     eqKnobsPanel.addAndMakeVisible(highQValue);
 
-    // ===== IMAGER: título, subtítulo, perillas, tarjetas, botón ACTIVE =====
+    // ===== IMAGER =====
     imagerSectionTitle.setText("MULTIBAND STEREO IMAGER", juce::NotificationType::dontSendNotification);
     imagerSectionTitle.setJustificationType(juce::Justification::centredLeft);
     imagerSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
@@ -158,7 +155,6 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     imagerSectionSubtitle.setColour(juce::Label::textColourId, juce::Colour(0xFF666666));
     imagerPanel.addAndMakeVisible(imagerSectionSubtitle);
 
-    // Imager knobs
     createKnob(lowWidthSlider, lowWidthLabel, lowWidthValue, "lowWidth", "LOW WIDTH", " %");
     imagerPanel.addAndMakeVisible(lowWidthSlider);
     imagerPanel.addAndMakeVisible(lowWidthLabel);
@@ -174,18 +170,13 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     imagerPanel.addAndMakeVisible(highWidthLabel);
     imagerPanel.addAndMakeVisible(highWidthValue);
 
-    // Cambiar color de las perillas del Imager a morado
     lowWidthSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF9D4EDD));
     midWidthSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF9D4EDD));
     highWidthSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF9D4EDD));
 
-    // Conectar los sliders reales al componente visual del imager
     stereoImagerComponent.setSliders(&lowWidthSlider, &midWidthSlider, &highWidthSlider);
-
-    // Componente visual del imager (tarjetas)
     imagerPanel.addAndMakeVisible(stereoImagerComponent);
 
-    // Botón ACTIVE del Stereo Imager
     imagerActiveBtn.setButtonText("ACTIVE");
     imagerActiveBtn.setClickingTogglesState(true);
     imagerActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
@@ -195,7 +186,7 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     imagerPanel.addAndMakeVisible(imagerActiveBtn);
     imagerActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "imagerActive", imagerActiveBtn);
 
-    // ===== TAPE SATURATION =====
+    // ===== TAPE =====
     tapeSectionTitle.setText("VINTAGE TAPE SATURATOR", juce::NotificationType::dontSendNotification);
     tapeSectionTitle.setJustificationType(juce::Justification::centredLeft);
     tapeSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
@@ -208,7 +199,6 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     tapeSectionSubtitle.setColour(juce::Label::textColourId, juce::Colour(0xFF666666));
     tapePanel.addAndMakeVisible(tapeSectionSubtitle);
 
-    // Botón ACTIVE de la Tape Saturation
     tapeActiveBtn.setButtonText("ACTIVE");
     tapeActiveBtn.setClickingTogglesState(true);
     tapeActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
@@ -218,10 +208,8 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     tapePanel.addAndMakeVisible(tapeActiveBtn);
     tapeActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "tapeActive", tapeActiveBtn);
 
-    // Componente visual de Tape Saturation (carretes)
     tapePanel.addAndMakeVisible(tapeSaturationComponent);
 
-    // Perillas del Tape
     createKnob(tapeDriveSlider, tapeDriveLabel, tapeDriveValue, "tapeDrive", "TAPE DRIVE", " %");
     tapePanel.addAndMakeVisible(tapeDriveSlider);
     tapePanel.addAndMakeVisible(tapeDriveLabel);
@@ -237,12 +225,11 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     tapePanel.addAndMakeVisible(dryWetLabel);
     tapePanel.addAndMakeVisible(dryWetValue);
 
-    // Cambiar color de las perillas del Tape a naranja
     tapeDriveSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF6B00));
     warmthSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF6B00));
     dryWetSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF6B00));
 
-    // ===== BUS COMPRESSOR: título, subtítulo, botón ACTIVE, medidor y perillas =====
+    // ===== COMPRESSOR =====
     compSectionTitle.setText("SOLID BUS VCA COMPRESSOR", juce::NotificationType::dontSendNotification);
     compSectionTitle.setJustificationType(juce::Justification::centredLeft);
     compSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
@@ -255,7 +242,6 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     compSectionSubtitle.setColour(juce::Label::textColourId, juce::Colour(0xFF666666));
     compPanel.addAndMakeVisible(compSectionSubtitle);
 
-    // Botón ACTIVE del Bus Compressor
     compActiveBtn.setButtonText("ACTIVE");
     compActiveBtn.setClickingTogglesState(true);
     compActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
@@ -265,10 +251,8 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     compPanel.addAndMakeVisible(compActiveBtn);
     compActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "compActive", compActiveBtn);
 
-    // Medidor de Gain Reduction
     compPanel.addAndMakeVisible(busCompressorComponent);
 
-    // Perillas del Compressor
     createKnob(thresholdSlider, thresholdLabel, thresholdValue, "threshold", "THRESHOLD", " dB");
     compPanel.addAndMakeVisible(thresholdSlider);
     compPanel.addAndMakeVisible(thresholdLabel);
@@ -294,18 +278,17 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     compPanel.addAndMakeVisible(makeupLabel);
     compPanel.addAndMakeVisible(makeupValue);
 
-    // Cambiar color de las perillas del Compressor a teal
     thresholdSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
     ratioSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
     attackSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
     releaseSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
     makeupSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFF2EC4B6));
 
-    // ===== NUEVO LIMITER: título, subtítulo, botón ACTIVE y medidor =====
+    // ===== LIMITER =====
     limiterSectionTitle.setText("TRUE PEAK LIMITER & LOUDNESS MAXIMIZER", juce::NotificationType::dontSendNotification);
     limiterSectionTitle.setJustificationType(juce::Justification::centredLeft);
     limiterSectionTitle.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
-    limiterSectionTitle.setColour(juce::Label::textColourId, juce::Colour(0xFFFF007F)); // Rosa/Magenta
+    limiterSectionTitle.setColour(juce::Label::textColourId, juce::Colour(0xFFFF007F));
     limiterPanel.addAndMakeVisible(limiterSectionTitle);
 
     limiterSectionSubtitle.setText("Transparent Fast-Attack Ceiling Clamp", juce::NotificationType::dontSendNotification);
@@ -314,20 +297,17 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     limiterSectionSubtitle.setColour(juce::Label::textColourId, juce::Colour(0xFF666666));
     limiterPanel.addAndMakeVisible(limiterSectionSubtitle);
 
-    // Botón ACTIVE del Limiter
     limiterActiveBtn.setButtonText("ACTIVE");
     limiterActiveBtn.setClickingTogglesState(true);
     limiterActiveBtn.setColour(juce::TextButton::textColourOnId, juce::Colour(0xFF000000));
     limiterActiveBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF888888));
-    limiterActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFFFF007F)); // Rosa/Magenta
+    limiterActiveBtn.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xFFFF007F));
     limiterActiveBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xFF222222));
     limiterPanel.addAndMakeVisible(limiterActiveBtn);
     limiterActiveAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processorRef.parameters, "limiterActive", limiterActiveBtn);
 
-    // Medidor de Gain Reduction
     limiterPanel.addAndMakeVisible(limiterComponent);
 
-    // Limiter knobs
     createKnob(inputGainSlider, inputGainLabel, inputGainValue, "inputGain", "INPUT GAIN", " dB");
     limiterPanel.addAndMakeVisible(inputGainSlider);
     limiterPanel.addAndMakeVisible(inputGainLabel);
@@ -338,7 +318,6 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
     limiterPanel.addAndMakeVisible(truePeakLabel);
     limiterPanel.addAndMakeVisible(truePeakValue);
 
-    // Cambiar color de las perillas del Limiter a rosa/magenta
     inputGainSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF007F));
     truePeakSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xFFFF007F));
 
@@ -347,14 +326,16 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
 
 SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
 {
-    // Función auxiliar para desconectar de forma segura
+    // PASO 1: Desconectar el LookAndFeel PRIMERO (antes de destruir nada)
+    setLookAndFeel(nullptr);
+
+    // PASO 2: Remover todos los listeners de los sliders
     auto removeUpdater = [](juce::Slider& slider, std::unique_ptr<SliderValueUpdater>& updater) {
         if (updater) {
             slider.removeListener(updater.get());
         }
     };
 
-    // Desconectar TODOS los listeners ANTES de que se destruyan los updaters
     // EQ
     removeUpdater(lowGainSlider, valueUpdaters[0]);
     removeUpdater(lowFreqSlider, valueUpdaters[1]);
@@ -387,12 +368,20 @@ SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
     removeUpdater(inputGainSlider, valueUpdaters[20]);
     removeUpdater(truePeakSlider, valueUpdaters[21]);
 
-    // Limpiar los vectores
+    // PASO 3: Limpiar vectores
     valueUpdaters.clear();
     attachments.clear();
 
-    // Quitar el LookAndFeel al final
-    setLookAndFeel(nullptr);
+    // PASO 4: Remover todos los componentes hijos de los paneles (evita accesos a memoria ya liberada)
+    eqPanel.removeAllChildren();
+    imagerPanel.removeAllChildren();
+    tapePanel.removeAllChildren();
+    compPanel.removeAllChildren();
+    limiterPanel.removeAllChildren();
+    eqKnobsPanel.removeAllChildren();
+
+    // PASO 5: Remover componentes del editor principal
+    removeAllChildren();
 }
 
 void SynthRitualMasteringEditor::paint (juce::Graphics& g)
@@ -415,7 +404,6 @@ void SynthRitualMasteringEditor::resized()
     headerLabel.setBounds(headerArea.removeFromLeft(400).reduced(10, 0));
     activeButton.setBounds(headerArea.removeFromRight(120).reduced(10, 10));
 
-    // ===== Spectrum y footer se reservan ANTES del tabbedComp =====
     auto spectrumArea = bounds.removeFromBottom(160);
     spectrumAnalyzerComponent.setBounds(spectrumArea);
 
@@ -460,7 +448,6 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(highGainSlider, highGainLabel, highGainValue, eqStartX + (knobSize + spacing) * 4, eqStartY);
     positionKnob(highFreqSlider, highFreqLabel, highFreqValue, eqStartX + (knobSize + spacing) * 5, eqStartY);
 
-    // ===== NUEVO: Perillas de Q (segunda fila, más pequeñitas) =====
     int qKnobSize = 50;
     int qSpacing = 40;
     int qValueBoxHeight = 20;
@@ -481,7 +468,7 @@ void SynthRitualMasteringEditor::resized()
     positionSmallKnob(midQSlider, midQLabel, midQValue, qStartX + (qKnobSize + qSpacing), qStartY);
     positionSmallKnob(highQSlider, highQLabel, highQValue, qStartX + (qKnobSize + qSpacing) * 2, qStartY);
 
-    // ===== IMAGER: título, subtítulo, perillas centradas debajo de cada tarjeta =====
+    // ===== IMAGER =====
     imagerSectionTitle.setBounds(20, 15, 360, 25);
     imagerSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
 
@@ -502,7 +489,7 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(midWidthSlider, midWidthLabel, midWidthValue, imgCard1Center - knobSize / 2, imgKnobY);
     positionKnob(highWidthSlider, highWidthLabel, highWidthValue, imgCard2Center - knobSize / 2, imgKnobY);
 
-    // ===== TAPE: perillas centradas debajo de cada carrete =====
+    // ===== TAPE =====
     int tapeCompX = 20;
     int tapeCompW = contentW - 40;
 
@@ -521,15 +508,13 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(warmthSlider, warmthLabel, warmthValue, fluxCenter - knobSize / 2, tapeKnobY);
     positionKnob(dryWetSlider, dryWetLabel, dryWetValue, rightReelCenter - knobSize / 2, tapeKnobY);
 
-    // ===== COMPRESSOR: título, subtítulo, botón ACTIVE, medidor y perillas =====
+    // ===== COMPRESSOR =====
     compSectionTitle.setBounds(20, 15, 360, 25);
     compSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
     compActiveBtn.setBounds(contentW - 110, 10, 90, 32);
 
-    // Medidor de Gain Reduction (debajo del título, antes de las perillas)
     busCompressorComponent.setBounds(20, 50, juce::jmax(0, contentW - 40), 120);
 
-    // Perillas centradas debajo del medidor
     int compKnobY = 190;
     int totalCompKnobWidth = (5 * knobSize) + (4 * spacing);
     int compStartX = (contentW - 40 - totalCompKnobWidth) / 2 + 20;
@@ -541,15 +526,13 @@ void SynthRitualMasteringEditor::resized()
     positionKnob(releaseSlider, releaseLabel, releaseValue, compStartX + (knobSize + spacing) * 3, compKnobY);
     positionKnob(makeupSlider, makeupLabel, makeupValue, compStartX + (knobSize + spacing) * 4, compKnobY);
 
-    // ===== NUEVO LIMITER: título, subtítulo, botón ACTIVE, medidor y perillas =====
+    // ===== LIMITER =====
     limiterSectionTitle.setBounds(20, 15, 360, 25);
     limiterSectionSubtitle.setBounds(385, 17, juce::jmax(0, contentW - 520), 22);
     limiterActiveBtn.setBounds(contentW - 110, 10, 90, 32);
 
-    // Medidor de Gain Reduction (debajo del título, antes de las perillas)
     limiterComponent.setBounds(20, 50, juce::jmax(0, contentW - 40), 120);
 
-    // Perillas centradas debajo del medidor (solo 2 perillas: Input Gain y True Peak)
     int limKnobY = 190;
     int totalLimKnobWidth = (2 * knobSize) + spacing;
     int limStartX = (contentW - 40 - totalLimKnobWidth) / 2 + 20;
