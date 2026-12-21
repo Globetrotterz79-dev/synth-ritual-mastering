@@ -16,8 +16,15 @@ jobs:
       
     - name: Zip VST3 Bundle
       run: |
-        cd build/SynthRitualMastering_artefacts/Release/VST3
-        zip -r ../../../../SynthRitualMastering-Mac.vst3.zip SynthRitualMastering.vst3
+        # Busca la carpeta .vst3 automáticamente y la comprime
+        find build -name "*.vst3" -type d -exec zip -r SynthRitualMastering-Mac.vst3.zip {} +
+        
+        # Comprobación de seguridad por si acaso
+        if [ ! -f SynthRitualMastering-Mac.vst3.zip ]; then
+          echo "Error: No se encontró el archivo .vst3"
+          ls -R build
+          exit 1
+        fi
         
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
