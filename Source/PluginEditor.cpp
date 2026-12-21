@@ -326,16 +326,20 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
 
 SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
 {
-    // 1. VACIAR EL TABBEDCOMP ANTES de que C++ destruya los paneles.
-    //    (Este era el crash real: el tabbedComp accedía a los paneles
-    //     que ya se habían destruido en orden inverso.)
+    // 1. PARAR TODOS LOS TIMERS antes de destruir nada.
+    //    EQVisualizer y LevelMeter tienen timers a 30Hz que siguen
+    //    disparando repaint() mientras el editor se destruye → CRASH.
+    eqVisualizer.stopTimer();
+    levelMeter.stopTimer();
+
+    // 2. VACIAR EL TABBEDCOMP antes de que C++ destruya los paneles
     while (tabbedComp.getNumTabs() > 0)
         tabbedComp.removeTab (0);
 
-    // 2. Quitar el LookAndFeel lo primero de todo
+    // 3. Quitar el LookAndFeel
     setLookAndFeel(nullptr);
 
-    // 3. Desconectar los listeners de los sliders
+    // 4. Desconectar los listeners de los sliders
     auto removeUpdater = [](juce::Slider& slider, std::unique_ptr<SliderValueUpdater>& updater) {
         if (updater) {
             slider.removeListener(updater.get());
@@ -352,29 +356,29 @@ SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
     removeUpdater(lowQSlider, valueUpdaters[6]);
     removeUpdater(midQSlider, valueUpdaters[7]);
     removeUpdater(highQSlider, valueUpdaters[8]);
-    
+
     // Imager
     removeUpdater(lowWidthSlider, valueUpdaters[9]);
     removeUpdater(midWidthSlider, valueUpdaters[10]);
     removeUpdater(highWidthSlider, valueUpdaters[11]);
-    
+
     // Tape
     removeUpdater(tapeDriveSlider, valueUpdaters[12]);
     removeUpdater(warmthSlider, valueUpdaters[13]);
     removeUpdater(dryWetSlider, valueUpdaters[14]);
-    
+
     // Compressor
     removeUpdater(thresholdSlider, valueUpdaters[15]);
     removeUpdater(ratioSlider, valueUpdaters[16]);
     removeUpdater(attackSlider, valueUpdaters[17]);
     removeUpdater(releaseSlider, valueUpdaters[18]);
     removeUpdater(makeupSlider, valueUpdaters[19]);
-    
+
     // Limiter
     removeUpdater(inputGainSlider, valueUpdaters[20]);
     removeUpdater(truePeakSlider, valueUpdaters[21]);
 
-    // 4. Limpiar los vectores de attachments y updaters
+    // 5. Limpiar los vectores
     valueUpdaters.clear();
     attachments.clear();
 }
@@ -382,7 +386,7 @@ SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
 void SynthRitualMasteringEditor::paint (juce::Graphics& g)
 {
     g.fillAll(juce::Colour(0xFF0a0a0a));
-    
+
     auto footerArea = getLocalBounds().removeFromBottom(30);
     g.setColour(juce::Colour(0xFF1a1a1a));
     g.fillRect(footerArea);
