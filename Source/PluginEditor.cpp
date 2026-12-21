@@ -347,6 +347,51 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
 
 SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
 {
+    // Función auxiliar para desconectar de forma segura
+    auto removeUpdater = [](juce::Slider& slider, std::unique_ptr<SliderValueUpdater>& updater) {
+        if (updater) {
+            slider.removeListener(updater.get());
+        }
+    };
+
+    // Desconectar TODOS los listeners ANTES de que se destruyan los updaters
+    // EQ
+    removeUpdater(lowGainSlider, valueUpdaters[0]);
+    removeUpdater(lowFreqSlider, valueUpdaters[1]);
+    removeUpdater(midGainSlider, valueUpdaters[2]);
+    removeUpdater(midFreqSlider, valueUpdaters[3]);
+    removeUpdater(highGainSlider, valueUpdaters[4]);
+    removeUpdater(highFreqSlider, valueUpdaters[5]);
+    removeUpdater(lowQSlider, valueUpdaters[6]);
+    removeUpdater(midQSlider, valueUpdaters[7]);
+    removeUpdater(highQSlider, valueUpdaters[8]);
+    
+    // Imager
+    removeUpdater(lowWidthSlider, valueUpdaters[9]);
+    removeUpdater(midWidthSlider, valueUpdaters[10]);
+    removeUpdater(highWidthSlider, valueUpdaters[11]);
+    
+    // Tape
+    removeUpdater(tapeDriveSlider, valueUpdaters[12]);
+    removeUpdater(warmthSlider, valueUpdaters[13]);
+    removeUpdater(dryWetSlider, valueUpdaters[14]);
+    
+    // Compressor
+    removeUpdater(thresholdSlider, valueUpdaters[15]);
+    removeUpdater(ratioSlider, valueUpdaters[16]);
+    removeUpdater(attackSlider, valueUpdaters[17]);
+    removeUpdater(releaseSlider, valueUpdaters[18]);
+    removeUpdater(makeupSlider, valueUpdaters[19]);
+    
+    // Limiter
+    removeUpdater(inputGainSlider, valueUpdaters[20]);
+    removeUpdater(truePeakSlider, valueUpdaters[21]);
+
+    // Limpiar los vectores
+    valueUpdaters.clear();
+    attachments.clear();
+
+    // Quitar el LookAndFeel al final
     setLookAndFeel(nullptr);
 }
 
