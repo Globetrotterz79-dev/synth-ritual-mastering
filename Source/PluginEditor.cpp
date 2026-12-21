@@ -326,10 +326,10 @@ SynthRitualMasteringEditor::SynthRitualMasteringEditor (SynthRitualMasteringProc
 
 SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
 {
-    // PASO 1: Desconectar el LookAndFeel PRIMERO (antes de destruir nada)
+    // 1. Quitar el LookAndFeel lo primero de todo
     setLookAndFeel(nullptr);
 
-    // PASO 2: Remover todos los listeners de los sliders
+    // 2. Desconectar los listeners de los sliders
     auto removeUpdater = [](juce::Slider& slider, std::unique_ptr<SliderValueUpdater>& updater) {
         if (updater) {
             slider.removeListener(updater.get());
@@ -368,20 +368,12 @@ SynthRitualMasteringEditor::~SynthRitualMasteringEditor()
     removeUpdater(inputGainSlider, valueUpdaters[20]);
     removeUpdater(truePeakSlider, valueUpdaters[21]);
 
-    // PASO 3: Limpiar vectores
+    // 3. Limpiar los vectores de attachments y updaters
     valueUpdaters.clear();
     attachments.clear();
-
-    // PASO 4: Remover todos los componentes hijos de los paneles (evita accesos a memoria ya liberada)
-    eqPanel.removeAllChildren();
-    imagerPanel.removeAllChildren();
-    tapePanel.removeAllChildren();
-    compPanel.removeAllChildren();
-    limiterPanel.removeAllChildren();
-    eqKnobsPanel.removeAllChildren();
-
-    // PASO 5: Remover componentes del editor principal
-    removeAllChildren();
+    
+    // NOTA: NO usamos removeAllChildren(). 
+    // C++ destruirá los componentes miembros automáticamente en el orden correcto.
 }
 
 void SynthRitualMasteringEditor::paint (juce::Graphics& g)
