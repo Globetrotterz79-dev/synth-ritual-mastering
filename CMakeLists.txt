@@ -1,4 +1,10 @@
 cmake_minimum_required(VERSION 3.15)
+
+# Esta es la corrección mágica para que funcione en Macs más antiguos
+if(APPLE)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Minimum macOS version")
+endif()
+
 project(SynthRitualMasteringSuite VERSION 1.0.0)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -22,7 +28,7 @@ juce_add_plugin(SynthRitualMastering
     NEEDS_MIDI_OUTPUT FALSE
     IS_MIDI_EFFECT FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
-    COPY_PLUGIN_AFTER_BUILD TRUE
+    COPY_PLUGIN_AFTER_BUILD FALSE
     BUNDLE_ID "com.synthritual.mastering"
 )
 
@@ -42,6 +48,5 @@ target_link_libraries(SynthRitualMastering
         juce::juce_dsp
     PUBLIC
         juce::juce_recommended_config_flags
-        juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags
 )
