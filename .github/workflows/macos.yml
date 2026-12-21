@@ -6,17 +6,28 @@ jobs:
   build:
     runs-on: macos-latest
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
     
-    - name: Configure CMake (Universal Binary)
-      run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+    - name: Configure CMake
+      run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET="10.15"
       
     - name: Build
-      run: cmake --build build --config Release
+      run: cmake --build build --parallel
       
-    - name: Zip VST3 Bundle
+    - name: Firmar el Plugin (Ad-Hoc Code Signing)
       run: |
-        find build -name "*.vst3" -type d -exec zip -r SynthRitual-Mac-Universal.zip {} +
+        # Busca el archivo .vst3 automáticamente
+        VST3_PATH=$(find build -name "*.vst3" -type d | head -n 1)
+        echo "Firmando: $VST3_PATH"
+        # Aplica la firma digital local
+        codesign --force --deep --sign - "$VST3_PATH"
+        # Verifica que la firma se aplicó bien
+        codesign --verify --deep --strict "$VST3_PATH"
+        
+    - name: Empaquetar con ditto (Preserva metadatos de Mac)
+      run: |
+        VST3_PATH=$(find build -name "*.vst3" -type d | head -n 1)
+        ditto -c -k --sequesterRsrc --keepParent "$VST3_PATH" SynthRitual-Mac-Universal.zip
         
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
