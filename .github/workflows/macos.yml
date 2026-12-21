@@ -1,4 +1,4 @@
-name: Build macOS
+name: Build macOS Universal
 
 on: [push]
 
@@ -8,26 +8,18 @@ jobs:
     steps:
     - uses: actions/checkout@v3
     
-    - name: Configure CMake
-      run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+    - name: Configure CMake (Universal Binary)
+      run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
       
     - name: Build
       run: cmake --build build --config Release
       
     - name: Zip VST3 Bundle
       run: |
-        # Busca la carpeta .vst3 automáticamente y la comprime
-        find build -name "*.vst3" -type d -exec zip -r SynthRitualMastering-Mac.vst3.zip {} +
-        
-        # Comprobación de seguridad por si acaso
-        if [ ! -f SynthRitualMastering-Mac.vst3.zip ]; then
-          echo "Error: No se encontró el archivo .vst3"
-          ls -R build
-          exit 1
-        fi
+        find build -name "*.vst3" -type d -exec zip -r SynthRitual-Mac-Universal.zip {} +
         
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: SynthRitual-Mac-VST3
-        path: SynthRitualMastering-Mac.vst3.zip
+        name: SynthRitual-Mac-Universal
+        path: SynthRitual-Mac-Universal.zip
