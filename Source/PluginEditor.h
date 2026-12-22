@@ -7,7 +7,7 @@
 #include "StereoImagerComponent.h"
 #include "TapeSaturationComponent.h"
 #include "BusCompressorComponent.h"
-#include "LimiterComponent.h"   // NUEVO: medidor visual del Limiter
+#include "LimiterComponent.h"
 
 // ============================================================================
 // CLASES AUXILIARES
@@ -124,11 +124,9 @@ public:
         float highG = getVal("highGain", 0.0f), highF = getVal("highFreq", 7044.0f);
         float highQ = getVal("highQ", 0.7f);
 
-        // Línea 0dB
         g.setColour(juce::Colour(0xFF333333));
         g.drawLine(leftPad, midY, bounds.getWidth() - rightPad, midY, 1.0f);
 
-        // Curva (ahora tiene en cuenta la Q para estrechar/ensanchar)
         auto bell = [](float freq, float center, float gain, float q) -> float {
             if (gain == 0.0f) return 0.0f;
             float ratio = std::log2(freq / center);
@@ -149,23 +147,19 @@ public:
         g.setColour(juce::Colour(0xFF00D4FF));
         g.strokePath(curve, juce::PathStrokeType(2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-        // Puntos con etiquetas A, B, C
         const float dashes[] = { 2.0f, 2.0f };
         auto drawNode = [&](float f, float gain, const juce::String& label) {
             float x = freqToX(f);
             float y = gainToY(gain);
 
-            // Línea punteada vertical
             g.setColour(juce::Colour(0xFF444444));
             g.drawDashedLine(juce::Line<float>(x, 14.0f, x, graphArea - 14.0f), dashes, 2, 1.0f);
 
-            // Punto cian con borde blanco
             g.setColour(juce::Colour(0xFF00D4FF));
             g.fillEllipse(x - 6.0f, y - 6.0f, 12.0f, 12.0f);
             g.setColour(juce::Colour(0xFFFFFFFF));
             g.drawEllipse(x - 6.0f, y - 6.0f, 12.0f, 12.0f, 1.5f);
 
-            // Letra A, B o C moviéndose con el punto
             g.setColour(juce::Colour(0xFF00D4FF));
             g.setFont(juce::Font(juce::FontOptions(14.0f, juce::Font::bold)));
             g.drawText(label, juce::Rectangle<float>(x + 12.0f, y - 12.0f, 20.0f, 24.0f), juce::Justification::centredLeft);
@@ -175,7 +169,6 @@ public:
         drawNode(midF, midG, "B");
         drawNode(highF, highG, "C");
 
-        // Escala X
         float freqMarkers[] = { 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000 };
         juce::String freqLabels[] = { "20", "50", "100", "200", "500", "1k", "2k", "5k", "10k", "20k" };
         g.setFont(juce::Font(juce::FontOptions(9.0f)));
@@ -189,7 +182,6 @@ public:
         }
     }
 
-    // ===== INTERACCIÓN CON EL RATÓN =====
     void mouseDown(const juce::MouseEvent& e) override
     {
         float mx = (float)e.x, my = (float)e.y;
@@ -284,87 +276,93 @@ public:
     void resized() override;
 
 private:
+    // ============================================================
+    // ORDEN DE DESTRUCCIÓN SEGURO (C++ destruye en orden INVERSO)
+    // ============================================================
+    // 1. Referencia (no se destruye)
     SynthRitualMasteringProcessor& processorRef;
+
+    // 2. LookAndFeel (se destruye el ÚLTIMO, todos los hijos lo usan)
     CustomLookAndFeel customLookAndFeel;
 
-    juce::TabbedComponent tabbedComp;
-    DarkPanel eqPanel, imagerPanel, tapePanel, compPanel, limiterPanel;
-
-    juce::Label eqSectionTitle;
-    juce::Label eqSectionSubtitle;
-    RoundedPanel eqKnobsPanel;
-    EQVisualizer eqVisualizer;
-
-    // NUEVO: Título y subtítulo del Stereo Imager
-    juce::Label imagerSectionTitle;
-    juce::Label imagerSectionSubtitle;
-
-    // Botones ACTIVE
-    juce::TextButton eqActiveBtn;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> eqActiveAttachment;
-
-    juce::TextButton imagerActiveBtn;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> imagerActiveAttachment;
-
-    juce::TextButton tapeActiveBtn;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> tapeActiveAttachment;
-
-    juce::Label tapeSectionTitle;
-    juce::Label tapeSectionSubtitle;
-    TapeSaturationComponent tapeSaturationComponent;
-
-    juce::Label headerLabel;
-    juce::TextButton activeButton;
-    LevelMeter levelMeter;
+    // 3. Componentes custom (dependen de processorRef)
     SpectrumAnalyzerComponent spectrumAnalyzerComponent;
     StereoImagerComponent stereoImagerComponent;
+    TapeSaturationComponent tapeSaturationComponent;
+    BusCompressorComponent busCompressorComponent;
+    LimiterComponent limiterComponent;
 
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> activeAttachment;
+    // 4. Timers (se destruyen antes que los paneles que los contienen)
+    LevelMeter levelMeter;
+    EQVisualizer eqVisualizer;
 
-    // EQ Sliders y Labels
+    // 5. Paneles contenedores (se destruyen DESPUÉS que tabbedComp)
+    DarkPanel eqPanel, imagerPanel, tapePanel, compPanel, limiterPanel;
+    RoundedPanel eqKnobsPanel;
+
+    // 6. TabbedComponent (se destruye ANTES que los paneles que contiene)
+    juce::TabbedComponent tabbedComp;
+
+    // 7. Labels de sección
+    juce::Label headerLabel;
+    juce::Label eqSectionTitle;
+    juce::Label eqSectionSubtitle;
+    juce::Label imagerSectionTitle;
+    juce::Label imagerSectionSubtitle;
+    juce::Label tapeSectionTitle;
+    juce::Label tapeSectionSubtitle;
+    juce::Label compSectionTitle;
+    juce::Label compSectionSubtitle;
+    juce::Label limiterSectionTitle;
+    juce::Label limiterSectionSubtitle;
+
+    // 8. Sliders y Labels de la EQ
     juce::Slider lowGainSlider, lowFreqSlider, midGainSlider, midFreqSlider, highGainSlider, highFreqSlider;
     juce::Label lowGainLabel, lowFreqLabel, midGainLabel, midFreqLabel, highGainLabel, highFreqLabel;
     juce::Label lowGainValue, lowFreqValue, midGainValue, midFreqValue, highGainValue, highFreqValue;
 
-    // NUEVO: Sliders y Labels para Q (Ancho de banda)
+    // 9. Sliders y Labels de Q
     juce::Slider lowQSlider, midQSlider, highQSlider;
     juce::Label lowQLabel, midQLabel, highQLabel;
     juce::Label lowQValue, midQValue, highQValue;
 
-    // Imager
+    // 10. Sliders y Labels del Imager
     juce::Slider lowWidthSlider, midWidthSlider, highWidthSlider;
     juce::Label lowWidthLabel, midWidthLabel, highWidthLabel;
     juce::Label lowWidthValue, midWidthValue, highWidthValue;
 
-    // Tape
+    // 11. Sliders y Labels del Tape
     juce::Slider tapeDriveSlider, warmthSlider, dryWetSlider;
     juce::Label tapeDriveLabel, warmthLabel, dryWetLabel;
     juce::Label tapeDriveValue, warmthValue, dryWetValue;
 
-    // Compressor
+    // 12. Sliders y Labels del Compressor
     juce::Slider thresholdSlider, ratioSlider, attackSlider, releaseSlider, makeupSlider;
     juce::Label thresholdLabel, ratioLabel, attackLabel, releaseLabel, makeupLabel;
     juce::Label thresholdValue, ratioValue, attackValue, releaseValue, makeupValue;
 
-    // Bus Compressor - título, subtítulo y medidor visual
-    juce::Label compSectionTitle;
-    juce::Label compSectionSubtitle;
-    BusCompressorComponent busCompressorComponent;
-    juce::TextButton compActiveBtn;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> compActiveAttachment;
-
-    // Limiter
+    // 13. Sliders y Labels del Limiter
     juce::Slider inputGainSlider, truePeakSlider;
     juce::Label inputGainLabel, truePeakLabel;
     juce::Label inputGainValue, truePeakValue;
 
-    // NUEVO: Limiter - título, subtítulo, botón ACTIVE y medidor visual
-    juce::Label limiterSectionTitle;
-    juce::Label limiterSectionSubtitle;
+    // 14. Botones (se destruyen antes que sus attachments)
+    juce::TextButton activeButton;
+    juce::TextButton eqActiveBtn;
+    juce::TextButton imagerActiveBtn;
+    juce::TextButton tapeActiveBtn;
+    juce::TextButton compActiveBtn;
     juce::TextButton limiterActiveBtn;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> limiterActiveAttachment;
-    LimiterComponent limiterComponent;
 
+    // 15. Attachments individuales (se destruyen antes que los vectores)
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> activeAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> eqActiveAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> imagerActiveAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> tapeActiveAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> compActiveAttachment;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> limiterActiveAttachment;
+
+    // 16. Vectores (se destruyen los PRIMERO de todo)
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> attachments;
     std::vector<std::unique_ptr<SliderValueUpdater>> valueUpdaters;
 
