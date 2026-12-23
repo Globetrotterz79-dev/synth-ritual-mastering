@@ -1,0 +1,19 @@
+workflows:
+  build-mac:
+    name: Build Mac Plugin
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - brew install cmake
+      - mkdir -p build && cd build
+      - cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET="10.15"
+      - cmake --build . --parallel
+      - cd ..
+      - VST3_PATH=$(find . -type d -name "*.vst3" | head -n 1)
+      - echo "Plugin encontrado en: $VST3_PATH"
+      - codesign --force --deep --sign - "$VST3_PATH"
+      - zip -r SynthRitual-Mac-Universal.zip "$VST3_PATH"
+    artifacts:
+      - SynthRitual-Mac-Universal.zip
