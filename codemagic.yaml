@@ -6,14 +6,24 @@ workflows:
     environment:
       xcode: latest
     scripts:
-      - brew install cmake
-      - mkdir -p build && cd build
-      - cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET="10.15"
-      - cmake --build . --parallel
-      - cd ..
-      - VST3_PATH=$(find . -type d -name "*.vst3" | head -n 1)
-      - echo "Plugin encontrado en: $VST3_PATH"
-      - codesign --force --deep --sign - "$VST3_PATH"
-      - zip -r SynthRitual-Mac-Universal.zip "$VST3_PATH"
+      - name: Install CMake
+        script: brew install cmake
+      - name: Create build directory
+        script: mkdir -p build
+      - name: Configure CMake
+        script: |
+          cd build
+          cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET="10.15"
+      - name: Build plugin
+        script: |
+          cd build
+          cmake --build . --parallel
+      - name: Find and sign plugin
+        script: |
+          cd build
+          VST3_PATH=$(find . -type d -name "*.vst3" | head -n 1)
+          echo "Plugin found at: $VST3_PATH"
+          codesign --force --deep --sign - "$VST3_PATH"
+          zip -r ../SynthRitual-Mac-Universal.zip "$VST3_PATH"
     artifacts:
       - SynthRitual-Mac-Universal.zip
