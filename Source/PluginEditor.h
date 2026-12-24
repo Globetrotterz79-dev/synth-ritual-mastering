@@ -287,7 +287,6 @@ private:
 
     // 3. Componentes custom (dependen de processorRef)
     SpectrumAnalyzerComponent spectrumAnalyzerComponent;
-    StereoImagerComponent stereoImagerComponent;
     TapeSaturationComponent tapeSaturationComponent;
     BusCompressorComponent busCompressorComponent;
     LimiterComponent limiterComponent;
@@ -330,6 +329,10 @@ private:
     juce::Slider lowWidthSlider, midWidthSlider, highWidthSlider;
     juce::Label lowWidthLabel, midWidthLabel, highWidthLabel;
     juce::Label lowWidthValue, midWidthValue, highWidthValue;
+
+    // ⚠️ StereoImagerComponent MOVIDO AQUÍ (después de los sliders del imager)
+    // Se destruye ANTES que los sliders, así puede llamar a removeListener con seguridad
+    StereoImagerComponent stereoImagerComponent;
 
     // 11. Sliders y Labels del Tape
     juce::Slider tapeDriveSlider, warmthSlider, dryWetSlider;
